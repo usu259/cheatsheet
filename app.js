@@ -1,5 +1,5 @@
 "use strict";
-// Cheatsheet by purpose. The content lives in content/<library>.md, the list in content/index.json.
+// Code Templater: code templates by purpose. The content lives in content/<library>.md, the list in content/index.json.
 
 const VERBS = ["create", "load", "inspect", "select", "filter", "sort", "count",
   "clean", "transform", "compute", "aggregate", "combine", "plot", "define", "loop",
@@ -148,7 +148,7 @@ function search(query) {
 function viewSearch(query) {
   if (q.value !== query && document.activeElement !== q) q.value = query;
   mark("");
-  document.title = query ? `Search: ${query}` : "Cheatsheet";
+  document.title = query ? `Search: ${query}` : "Code Templater";
   const used = new Set(CARDS.map((c) => c.verb));
   // with results below, the verbs sit on a single scrolling row
   const verbs = `<nav class="verbs${query.trim() ? " compact" : ""}" aria-label="Verbs">${VERBS.filter((v) => used.has(v)).map((v) =>

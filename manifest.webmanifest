@@ -1,6 +1,6 @@
 {
-  "name": "Cheatsheet by purpose",
-  "short_name": "Cheatsheet",
+  "name": "Code Templater",
+  "short_name": "Templater",
   "description": "Code snippets organised by what you want to get done.",
   "lang": "en",
   "start_url": "./",

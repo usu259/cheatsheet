@@ -1,4 +1,4 @@
-# Cheatsheet by purpose: design
+# Code Templater: design
 
 Date: 2026-12-08. Items marked **(my call)** were decided by me and can be changed; the others were decided by you.
 

@@ -1,4 +1,4 @@
-# Cheatsheet by purpose
+# Code Templater
 
 Code snippets organised by *what you want to get done*. Each library is split into stages of work; search runs across every library.
 
