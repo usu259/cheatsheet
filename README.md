@@ -12,7 +12,7 @@ Then open <http://localhost:8765>. After the first visit it also works with the 
 
 ## Use it
 
-- **Libraries at the top**: each opens on its first stage; pick the stage on the left.
+- **Groups and libraries at the top**: pick a group, then a library; pick the stage on the left.
 - **Search box** (`Ctrl K` or `/`): type what you want to do, or the name of a function. `Esc` takes you back where you were.
 - **Verbs**: the same purpose across every library.
 - **Click the code**: copies it. To copy only a part, select it.
@@ -42,7 +42,7 @@ Reload the page: if a card has a problem (missing code, unknown verb) the app re
 ## Add a library
 
 1. Create `content/name.md`.
-2. Add a line to `content/index.json`: `id` (the file name), `name`, `group`, and the colour as hue `h` (0–360) and chroma `k` (0.05–0.17).
+2. Add a line to `content/index.json`: `id` (the file name), `name`, `group`, and the colour as hue `h` (0–360) and chroma `k` (0.05–0.17). If comments in that language do not start with `#`, add `cm` (for example `"--|#"` for SQL).
 
 ## Put it online
 

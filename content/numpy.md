@@ -37,6 +37,17 @@ xx, yy = np.meshgrid({{x}}, {{y}})
 ```
 The grids have shape `(len(y), len(x))`; with `indexing="ij"` it becomes `(len(x), len(y))`.
 
+### Build a diagonal or band matrix
+verb: create
+search: diag, tridiagonal, finite differences
+```
+np.diag([1, 2, 3])                       # matrix from a diagonal
+np.diag({{A}})                           # diagonal of a matrix
+n = {{5}}
+D = (np.diag(-2 * np.ones(n)) + np.diag(np.ones(n - 1), 1)
+     + np.diag(np.ones(n - 1), -1))      # 1, -2, 1
+```
+
 ## Shape and dimensions
 
 ### See shape, type and memory
@@ -145,6 +156,15 @@ np.nan_to_num({{a}}, nan={{0.0}})
 {{a}}[~np.isnan({{a}})]
 ```
 
+### Take a block of chosen rows and columns
+verb: select
+search: ix_, submatrix, isin
+```
+{{a}}[np.ix_([0, 2], [1, 3])]              # rows 0,2 x columns 1,3
+{{a}}[np.isin({{a}}, [{{1}}, {{2}}])]      # values in a list
+np.delete({{a}}, [0, 1], axis=0)           # copy without those rows
+```
+
 ## Compute
 
 ### Summarise along an axis
@@ -200,6 +220,51 @@ np.allclose({{a}}, {{b}}, atol=1e-6)
 np.array_equal({{a}}, {{b}})
 ```
 
+### Apply mathematical functions to every element
+verb: compute
+search: exp, log, sqrt, abs, round, radians, floor
+```
+np.exp({{a}}), np.log({{a}}), np.log2({{a}}), np.sqrt({{a}}), np.abs({{a}})
+np.sin({{a}}), np.cos(np.radians({{degrees}}))
+np.round({{a}}, 2), np.floor({{a}}), np.ceil({{a}})
+np.maximum({{a}}, {{b}})          # element by element
+```
+
+### Integrate and interpolate sampled data
+verb: compute
+search: trapezoid, trapz, area under curve, interp
+```
+area = np.trapezoid({{y}}, {{x}})       # NumPy < 2: np.trapz
+y_new = np.interp({{x_new}}, {{x}}, {{y}})    # x must be increasing
+```
+
+### Fit and evaluate a polynomial
+verb: compute
+search: polyfit, polyval, roots, least squares
+```
+coef = np.polyfit({{x}}, {{y}}, deg={{2}})     # highest power first
+y_hat = np.polyval(coef, {{x}})
+np.roots(coef)
+```
+
+### Smooth a signal or shift it
+verb: transform
+search: convolve, moving average, roll, periodic
+```
+w = {{5}}
+np.convolve({{a}}, np.ones(w) / w, mode="same")     # moving average
+np.roll({{a}}, 1)          # circular shift, e.g. periodic boundary
+```
+
+### Measure how variables move together
+verb: compute
+search: corrcoef, cov, correlation, average, weighted
+```
+np.corrcoef({{x}}, {{y}})[0, 1]
+np.cov({{X}}, rowvar=False)                 # columns are variables
+np.average({{a}}, weights={{w}})
+```
+
 ## Linear algebra
 
 ### Multiply matrices and vectors
@@ -240,6 +305,35 @@ np.einsum("bij,bjk->bik", {{a}}, {{b}})    # the same, per batch
 np.einsum("ii", {{a}})                 # trace
 ```
 
+### Find eigenvalues and eigenvectors of any matrix
+verb: compute
+search: eig, eigvals, spectral radius, dominant, Leslie
+```
+vals, vecs = np.linalg.eig({{A}})        # vecs[:, i] goes with vals[i]
+i = np.argmax(np.abs(vals))
+growth = vals[i].real                    # dominant eigenvalue
+v = vecs[:, i].real
+v = v / v.sum()                          # stable proportions
+```
+
+### Raise a matrix to a power
+verb: compute
+search: matrix_power, long term, iterate
+```
+np.linalg.matrix_power({{A}}, {{50}}) @ {{x0}}      # state after 50 steps
+```
+
+### Rank, condition number and triangular parts
+verb: inspect
+search: matrix_rank, cond, trace, triu, tril, outer, identity
+```
+np.linalg.matrix_rank({{A}})
+np.linalg.cond({{A}})          # large = ill-conditioned
+np.trace({{A}})
+np.triu({{A}}, k=1), np.tril({{A}})
+np.outer({{v}}, {{w}})
+```
+
 ## Random numbers
 
 ### Generate reproducible random numbers
@@ -259,6 +353,85 @@ search: permutation, shuffle, choice, sample
 idx = rng.permutation(len({{a}}))
 rng.shuffle({{a}})                              # in place
 rng.choice({{a}}, size={{10}}, replace=False)
+```
+
+### Draw from other distributions
+verb: create
+search: binomial, poisson, exponential, multivariate_normal, uniform
+```
+rng = np.random.default_rng({{0}})
+rng.uniform({{-1}}, {{1}}, size={{100}})
+rng.binomial({{n}}, {{p}}, size={{100}})
+rng.poisson({{lam}}, size={{100}})
+rng.exponential(scale={{1 / lam}}, size={{100}})
+rng.multivariate_normal({{mean}}, {{cov}}, size={{100}})
+```
+
+### Use the older np.random functions
+verb: create
+search: rand, randn, randint, seed, RandomState
+```
+np.random.seed({{0}})
+np.random.rand({{3}}, {{2}})           # uniform [0, 1)
+np.random.randn({{3}}, {{2}})          # standard normal
+np.random.randint({{0}}, {{10}}, size={{5}})
+np.random.choice({{a}}, size={{5}}, p={{probs}})
+```
+Common in course code; for new code prefer `default_rng`.
+
+## Simulate
+
+### Iterate a discrete model step by step
+verb: run
+search: recurrence, difference equation, population, dynamics, history
+```
+x = np.zeros(({{T}} + 1, len({{x0}})))
+x[0] = {{x0}}
+for t in range({{T}}):
+    x[t + 1] = {{A}} @ x[t]
+```
+
+### Simulate a Markov chain
+verb: run
+search: markov, transition matrix, states
+```
+rng = np.random.default_rng({{0}})
+P = np.array({{[[0.9, 0.1], [0.5, 0.5]]}})     # rows sum to 1
+s = [0]
+for _ in range({{1000}}):
+    s.append(rng.choice(len(P), p=P[s[-1]]))
+```
+
+### Find the long-run distribution of a Markov chain
+verb: compute
+search: stationary distribution, steady state, equilibrium
+```
+vals, vecs = np.linalg.eig({{P}}.T)      # P with rows summing to 1
+pi = vecs[:, np.argmin(np.abs(vals - 1))].real
+pi = pi / pi.sum()
+```
+
+### Simulate events arriving at random times
+verb: run
+search: poisson process, exponential waiting time, queue
+```
+rng = np.random.default_rng({{0}})
+rate, T = {{2.0}}, {{10.0}}
+n = rng.poisson(rate * T)
+times = np.sort(rng.uniform(0, T, size=n))
+waits = np.diff(times)                # about exponential(1 / rate)
+```
+
+### Estimate a quantity by random sampling
+verb: compute
+search: monte carlo, integral, random search, bootstrap
+```
+rng = np.random.default_rng({{0}})
+x = rng.uniform({{a}}, {{b}}, size={{100_000}})
+integral = ({{b}} - {{a}}) * np.mean({{f}}(x))
+
+boot = [rng.choice({{data}}, size=len({{data}})).mean() for _ in range(2000)]
+np.percentile(boot, [2.5, 97.5])      # bootstrap interval
 ```
 
 ## Reorder and combine

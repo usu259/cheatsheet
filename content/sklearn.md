@@ -1,5 +1,30 @@
 # scikit-learn
 
+## Load example data
+
+### Load a built-in or online dataset
+verb: load
+search: load_iris, load_diabetes, load_digits, fetch_california_housing, fetch_openml
+```
+from sklearn import datasets
+X, y = datasets.load_iris(return_X_y=True, as_frame=True)
+datasets.load_diabetes(), datasets.load_digits()
+datasets.fetch_california_housing(as_frame=True).frame
+datasets.fetch_openml({{"titanic"}}, version=1, as_frame=True).frame
+datasets.fetch_20newsgroups(subset="train", categories={{None}})
+```
+
+### Make artificial data
+verb: create
+search: make_classification, make_regression, make_blobs, make_moons
+```
+from sklearn.datasets import make_classification, make_regression, make_blobs, make_moons
+X, y = make_classification(n_samples={{500}}, n_features=10, weights=[0.9, 0.1], random_state=0)
+X, y = make_regression(n_samples=500, n_features=5, noise={{10}}, random_state=0)
+X, y = make_blobs(n_samples=500, centers={{3}}, random_state=0)
+X, y = make_moons(n_samples=500, noise=0.2, random_state=0)
+```
+
 ## Split the data
 
 ### Split into training and test
@@ -87,6 +112,120 @@ Z = pca.fit_transform({{X_train_s}})
 pca.explained_variance_ratio_
 ```
 
+### Scale to a range or resist outliers
+verb: transform
+search: MinMaxScaler, RobustScaler, Normalizer
+```
+from sklearn.preprocessing import MinMaxScaler, RobustScaler, Normalizer
+MinMaxScaler(feature_range=(0, 1))      # fixed range
+RobustScaler()                          # median and IQR
+Normalizer()                            # each ROW to length 1
+```
+
+### Make skewed variables more normal
+verb: transform
+search: PowerTransformer, QuantileTransformer, log, Box-Cox
+```
+from sklearn.preprocessing import PowerTransformer, QuantileTransformer, FunctionTransformer
+PowerTransformer(method="yeo-johnson")                 # "box-cox": positive data only
+QuantileTransformer(output_distribution="normal", n_quantiles={{100}})
+FunctionTransformer(np.log1p, inverse_func=np.expm1)
+```
+
+### Encode the target labels
+verb: transform
+search: LabelEncoder, LabelBinarizer, MultiLabelBinarizer
+```
+from sklearn.preprocessing import LabelEncoder
+le = LabelEncoder()
+y_num = le.fit_transform({{y}})
+le.classes_
+le.inverse_transform({{pred}})
+```
+For input columns use `OrdinalEncoder` or `OneHotEncoder`, not `LabelEncoder`.
+
+### Add powers and interactions
+verb: create
+search: PolynomialFeatures, nonlinear regression
+```
+from sklearn.preprocessing import PolynomialFeatures
+model = make_pipeline(PolynomialFeatures(degree={{3}}, include_bias=False),
+                      StandardScaler(), LinearRegression())
+```
+
+### Pick columns by type automatically
+verb: select
+search: make_column_transformer, make_column_selector, get_feature_names_out
+```
+from sklearn.compose import make_column_transformer, make_column_selector as sel
+pre = make_column_transformer(
+    (StandardScaler(), sel(dtype_include="number")),
+    (OneHotEncoder(handle_unknown="ignore"), sel(dtype_exclude="number")))
+pre.fit_transform({{X}})
+pre.get_feature_names_out()
+```
+
+## Select and extract features
+
+### Drop weak features
+verb: filter
+search: VarianceThreshold, SelectKBest, f_classif, mutual information
+```
+from sklearn.feature_selection import VarianceThreshold, SelectKBest, f_classif
+VarianceThreshold({{0.01}}).fit_transform({{X}})        # nearly constant columns
+kbest = SelectKBest(f_classif, k={{10}}).fit({{X_train}}, {{y_train}})
+kbest.get_support()
+```
+Fit selectors on the training data only, ideally inside a `Pipeline`.
+
+### Remove features one at a time
+verb: select
+search: RFE, recursive feature elimination, SelectFromModel
+```
+from sklearn.feature_selection import RFE, SelectFromModel
+rfe = RFE(LogisticRegression(max_iter=1000), n_features_to_select={{5}}).fit({{X}}, {{y}})
+rfe.support_, rfe.ranking_
+SelectFromModel(ExtraTreesClassifier(random_state=0), threshold="median")
+```
+
+### Turn text into numbers
+verb: transform
+search: CountVectorizer, TfidfVectorizer, bag of words, FeatureHasher
+```
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
+vec = TfidfVectorizer(stop_words="english", ngram_range=(1, 2), min_df={{2}})
+X_train = vec.fit_transform({{train_texts}})      # sparse matrix
+X_test = vec.transform({{test_texts}})
+vec.get_feature_names_out()
+```
+
+### Reduce dimensions with LDA or NMF
+verb: transform
+search: LinearDiscriminantAnalysis, NMF, supervised projection
+```
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+from sklearn.decomposition import NMF
+Z = LinearDiscriminantAnalysis(n_components=2).fit_transform({{X}}, {{y}})  # uses labels
+
+nmf = NMF(n_components={{3}}, init="nndsvda", max_iter=1000)
+W = nmf.fit_transform({{X_nonneg}})
+H = nmf.components_                # X is about W @ H
+```
+LDA gives at most (number of classes - 1) components; NMF needs non-negative data.
+
+### Draw many dimensions in 2-D
+verb: plot
+search: t-SNE, UMAP, embedding, visualisation
+```
+from sklearn.manifold import TSNE
+Z = TSNE(n_components=2, perplexity={{30}}, init="pca", random_state=0).fit_transform({{X}})
+
+import umap                                      # pip install umap-learn
+Z = umap.UMAP(n_neighbors=15, min_dist=0.1, random_state=0).fit_transform({{X}})
+plt.scatter(Z[:, 0], Z[:, 1], c={{y_num}}, s=8)
+```
+UMAP can use labels: `fit_transform(X, y=y_num)`.
+
 ## Pipeline
 
 ### Chain preparation and model
@@ -112,6 +251,40 @@ pipe.named_steps["model"]
 pipe.set_params(model__{{n_estimators}}={{500}})
 ```
 A step's parameters are called `stepname__parameter`.
+
+## Imbalanced data
+
+### Give rare classes more weight
+verb: configure
+search: class_weight, balanced, unbalanced
+```
+LogisticRegression(class_weight="balanced", max_iter=1000)
+RandomForestClassifier(class_weight="balanced")
+from sklearn.utils.class_weight import compute_class_weight
+compute_class_weight("balanced", classes=np.unique({{y}}), y={{y}})
+```
+
+### Resample the training data
+verb: transform
+search: SMOTE, undersampling, oversampling, imblearn
+```
+from imblearn.over_sampling import SMOTE
+from imblearn.under_sampling import RandomUnderSampler
+from imblearn.pipeline import Pipeline
+pipe = Pipeline([("under", RandomUnderSampler(random_state=0)),
+                 ("over", SMOTE(random_state=0)),
+                 ("clf", {{LogisticRegression(max_iter=1000)}})])
+pipe.fit(X_train, y_train)         # resampling happens only during fit
+```
+
+### Use a forest that balances by itself
+verb: train
+search: BalancedRandomForestClassifier
+```
+from imblearn.ensemble import BalancedRandomForestClassifier
+BalancedRandomForestClassifier(n_estimators={{200}}, random_state=0).fit({{X}}, {{y}})
+```
+Judge with `balanced_accuracy_score`, F1 or the precision-recall curve, not accuracy.
 
 ## Models
 
@@ -177,6 +350,100 @@ r = permutation_importance(model, {{X_test}}, {{y_test}}, n_repeats=10, random_s
 r.importances_mean
 ```
 
+### Classify with nearest neighbours
+verb: train
+search: KNeighborsClassifier, kNN, regressor, Gower distance
+```
+from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
+knn = make_pipeline(StandardScaler(),
+                    KNeighborsClassifier(n_neighbors={{5}}, weights="distance"))
+knn.fit(X_train, y_train)
+KNeighborsRegressor(n_neighbors=5)
+```
+Always scale first; for mixed numeric and categorical data use a Gower distance with `metric="precomputed"`.
+
+### Classify with Naive Bayes
+verb: train
+search: GaussianNB, MultinomialNB, CategoricalNB
+```
+from sklearn.naive_bayes import GaussianNB, MultinomialNB, CategoricalNB
+GaussianNB()         # continuous features
+MultinomialNB()      # word counts
+CategoricalNB()      # categories coded 0, 1, 2...
+```
+
+### Fit a linear model and read the coefficients
+verb: train
+search: LinearRegression, Ridge, Lasso, coef_, intercept_
+```
+from sklearn.linear_model import LinearRegression, Ridge, Lasso
+m = Ridge(alpha={{1.0}}).fit({{X}}, {{y}})       # LinearRegression(), Lasso(alpha=0.1)
+m.intercept_, m.coef_
+```
+
+### Draw a decision tree
+verb: plot
+search: DecisionTreeClassifier, plot_tree, rules
+```
+from sklearn.tree import DecisionTreeClassifier, plot_tree, export_text
+tree = DecisionTreeClassifier(max_depth={{3}}, random_state=0).fit({{X}}, {{y}})
+plot_tree(tree, filled=True, feature_names={{names}})
+print(export_text(tree, feature_names={{names}}))
+```
+
+### Predict with an uncertainty band
+verb: train
+search: GaussianProcessRegressor, kernel, RBF, WhiteKernel
+```
+from sklearn.gaussian_process import GaussianProcessRegressor
+from sklearn.gaussian_process.kernels import RBF, WhiteKernel
+gp = GaussianProcessRegressor(kernel=RBF(1.0) + WhiteKernel(0.1), normalize_y=True)
+gp.fit({{X}}, {{y}})
+mean, std = gp.predict({{X_new}}, return_std=True)
+```
+
+### Predict several labels at once
+verb: train
+search: multi-label, multi-output, MultiOutputClassifier, LabelPowerset
+```
+from sklearn.multioutput import MultiOutputClassifier, ClassifierChain
+clf = MultiOutputClassifier(LogisticRegression(max_iter=1000))
+clf.fit({{X}}, {{Y}})                    # Y: (samples, labels) of 0/1
+```
+`ClassifierChain` also learns dependencies between labels.
+
+## Clusters and distances
+
+### Choose the number of clusters
+verb: evaluate
+search: KMeans, elbow, silhouette, inertia
+```
+from sklearn.cluster import KMeans
+from sklearn.metrics import silhouette_score
+for k in range(2, {{10}}):
+    km = KMeans(n_clusters=k, n_init=10, random_state=0).fit({{X}})
+    print(k, km.inertia_, silhouette_score({{X}}, km.labels_))
+```
+
+### Find clusters of any shape
+verb: train
+search: DBSCAN, AgglomerativeClustering, hierarchical, noise
+```
+from sklearn.cluster import DBSCAN, AgglomerativeClustering
+labels = DBSCAN(eps={{0.5}}, min_samples=5).fit_predict({{X}})      # -1 = noise
+labels = AgglomerativeClustering(n_clusters={{3}}, linkage="ward").fit_predict({{X}})
+```
+
+### Compute distances and similarities
+verb: compute
+search: pairwise_distances, cosine_similarity
+```
+from sklearn.metrics import pairwise_distances
+from sklearn.metrics.pairwise import cosine_similarity
+D = pairwise_distances({{X}}, metric={{"euclidean"}})
+S = cosine_similarity({{X}})
+```
+
 ## Evaluate
 
 ### Measure a classifier
@@ -238,6 +505,51 @@ for train_idx, val_idx in cv.split({{X}}, {{y}}):
     ...
 ```
 
+### Compare with a baseline that ignores the data
+verb: evaluate
+search: DummyClassifier, DummyRegressor
+```
+from sklearn.dummy import DummyClassifier
+base = DummyClassifier(strategy="most_frequent").fit(X_train, y_train)
+base.score(X_test, y_test)
+```
+
+### See whether the model over- or underfits
+verb: plot
+search: bias variance, validation curve, learning curve
+```
+from sklearn.model_selection import validation_curve, LearningCurveDisplay
+rng_vals = {{[1, 3, 5, 10, 20]}}
+tr, va = validation_curve({{model}}, {{X}}, {{y}}, param_name={{"max_depth"}},
+                          param_range=rng_vals, cv=5)
+plt.plot(rng_vals, tr.mean(axis=1), label="train")
+plt.plot(rng_vals, va.mean(axis=1), label="validation")
+LearningCurveDisplay.from_estimator({{model}}, {{X}}, {{y}}, cv=5)
+```
+
+### Cross-validate with several metrics or ordered data
+verb: evaluate
+search: cross_validate, TimeSeriesSplit, StratifiedKFold, KFold
+```
+from sklearn.model_selection import cross_validate, StratifiedKFold, TimeSeriesSplit
+res = cross_validate({{model}}, {{X}}, {{y}}, scoring=["accuracy", "f1_macro"],
+                     cv=StratifiedKFold(5, shuffle=True, random_state=0),
+                     return_train_score=True)
+res["test_f1_macro"].mean()
+cv = TimeSeriesSplit(n_splits=5)      # never trains on the future
+```
+
+### Get p-values and confidence intervals for a regression
+verb: evaluate
+search: statsmodels, OLS, summary, logit
+```
+import statsmodels.api as sm
+m = sm.OLS({{y}}, sm.add_constant({{X}})).fit()
+print(m.summary())
+m.params, m.pvalues, m.conf_int()
+sm.Logit({{y01}}, sm.add_constant({{X}})).fit()
+```
+
 ## Tune
 
 ### Try every combination of hyperparameters
@@ -269,6 +581,29 @@ search: cv_results_, rank_test_score
 import pandas as pd
 pd.DataFrame(grid.cv_results_).sort_values("rank_test_score")[
     ["params", "mean_test_score", "std_test_score"]]
+```
+
+### Search with an evolutionary algorithm
+verb: train
+search: GASearchCV, genetic, sklearn-genetic-opt
+```
+from sklearn_genetic import GASearchCV                     # pip install sklearn-genetic-opt
+from sklearn_genetic.space import Integer, Continuous, Categorical
+space = {"max_depth": Integer(2, 20), "max_features": Continuous(0.1, 1.0),
+         "criterion": Categorical(["gini", "entropy"])}
+search = GASearchCV(RandomForestClassifier(), param_grid=space, cv=3,
+                    scoring="accuracy", population_size=20, generations=15, n_jobs=-1)
+search.fit(X_train, y_train)
+search.best_params_
+```
+
+### Pick the next samples to label
+verb: select
+search: active learning, uncertainty sampling, entropy
+```
+proba = {{model}}.predict_proba({{X_pool}})
+uncertainty = 1 - proba.max(axis=1)
+ask = np.argsort(uncertainty)[::-1][:{{10}}]     # label these, add them, refit
 ```
 
 ## Save

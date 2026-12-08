@@ -57,6 +57,59 @@ for g in gpus:
 ```
 Do this at the start, before creating tensors or models.
 
+### Install and import
+verb: configure
+search: pip, version, keras 3, tf_keras
+```
+# pip install tensorflow tensorflow-probability tf-keras
+import tensorflow as tf
+import keras                   # Keras 3, for normal models
+import tf_keras                # Keras 2, needed by TensorFlow Probability layers
+import tensorflow_probability as tfp
+print(tf.__version__, keras.__version__)
+```
+Do not mix `keras` and `tf_keras` layers in the same model.
+
+### Multiply, convert and one-hot encode
+verb: compute
+search: matmul, cast, one_hot, argmax, linalg
+```
+{{a}} @ {{b}}                        # tf.matmul
+tf.cast({{x}}, tf.float32)
+tf.one_hot({{labels}}, depth={{10}})
+tf.argmax({{probs}}, axis=1)
+```
+
+### Load a built-in dataset
+verb: load
+search: mnist, cifar10, load_data, to_categorical
+```
+(x_train, y_train), (x_test, y_test) = keras.datasets.{{mnist}}.load_data()
+x_train = x_train.astype("float32") / 255.0
+x_train = x_train[..., None]                  # add the channel for grey images
+y_train = keras.utils.to_categorical(y_train, {{10}})
+```
+
+### Load images from folders
+verb: load
+search: image_dataset_from_directory
+```
+ds = keras.utils.image_dataset_from_directory(
+    {{"images"}}, label_mode=None, image_size=({{64}}, {{64}}), batch_size={{32}})
+ds = ds.map(lambda x: x / 255.0)
+```
+With one folder per class use `label_mode="int"`.
+
+### Pad token sequences to the same length
+verb: transform
+search: pad_sequences, text, TextVectorization
+```
+x = keras.utils.pad_sequences({{sequences}}, maxlen={{100}}, padding="post")
+vec = keras.layers.TextVectorization(max_tokens={{10000}}, output_sequence_length={{100}})
+vec.adapt({{texts}})
+vec({{texts}})
+```
+
 ## Define a model
 
 ### Define a model as a stack of layers
@@ -105,6 +158,53 @@ search: summary, count_params
 ```
 model.summary()
 model.count_params()
+```
+
+### Define a convolutional network
+verb: define
+search: Conv2D, MaxPooling2D, CNN
+```
+from keras import layers
+model = keras.Sequential([
+    keras.Input(shape=({{28}}, {{28}}, {{1}})),
+    layers.Conv2D(32, 3, padding="same", activation="relu"),
+    layers.MaxPooling2D(),
+    layers.Conv2D(64, 3, padding="same", activation="relu"),
+    layers.MaxPooling2D(),
+    layers.Flatten(),
+    layers.Dropout(0.3),
+    layers.Dense({{10}}, activation="softmax"),
+])
+```
+
+### Define a text or sequence model
+verb: define
+search: Embedding, LSTM, GRU, Bidirectional, Conv1D
+```
+model = keras.Sequential([
+    keras.Input(shape=(None,)),
+    layers.Embedding({{vocab_size}}, {{64}}, mask_zero=True),
+    layers.Bidirectional(layers.GRU({{64}})),    # or layers.LSTM(64)
+    layers.Dense(1, activation="sigmoid"),
+])
+```
+
+### Write your own layer
+verb: define
+search: add_weight, build, call, custom layer
+```
+class {{MyDense}}(keras.layers.Layer):
+    def __init__(self, units):
+        super().__init__()
+        self.units = units
+
+    def build(self, input_shape):
+        self.w = self.add_weight(shape=(input_shape[-1], self.units),
+                                 initializer="glorot_uniform")
+        self.b = self.add_weight(shape=(self.units,), initializer="zeros")
+
+    def call(self, x):
+        return keras.ops.matmul(x, self.w) + self.b
 ```
 
 ## Train
@@ -157,6 +257,38 @@ def train_step(x, y):
     optimizer.apply_gradients(zip(grads, model.trainable_variables))
     return loss
 ```
+
+### Compute gradients yourself
+verb: compute
+search: GradientTape, gradient, watch
+```
+x = tf.Variable({{2.0}})
+with tf.GradientTape() as tape:
+    y = {{x ** 2}}
+grad = tape.gradient(y, x)
+```
+For a plain tensor call `tape.watch(x)` inside the block.
+
+### Customise what fit does at each step
+verb: train
+search: train_step, VAE, GAN, custom training, Mean
+```
+class {{MyModel}}(keras.Model):
+    def __init__(self, net):
+        super().__init__()
+        self.net = net
+        self.loss_tracker = keras.metrics.Mean(name="loss")
+
+    def train_step(self, data):            # TensorFlow backend
+        x, y = data
+        with tf.GradientTape() as tape:
+            loss = keras.ops.mean((self.net(x, training=True) - y) ** 2)
+        grads = tape.gradient(loss, self.net.trainable_weights)
+        self.optimizer.apply_gradients(zip(grads, self.net.trainable_weights))
+        self.loss_tracker.update_state(loss)
+        return {"loss": self.loss_tracker.result()}
+```
+Then `model.compile(optimizer="adam")` and `model.fit(ds)` as usual.
 
 ## Evaluate
 
@@ -229,4 +361,83 @@ search: stddev, interval, probabilistic prediction
 dist = model({{Xt}})
 mean = dist.mean().numpy()
 std = dist.stddev().numpy()
+```
+
+### Pick the right distribution
+verb: create
+search: Normal, Bernoulli, Categorical, Binomial, Poisson
+```
+tfd = tfp.distributions
+tfd.Normal(loc={{0.0}}, scale={{1.0}})
+tfd.Bernoulli(probs={{0.3}})
+tfd.Binomial(total_count={{10.0}}, probs={{0.3}})
+tfd.Categorical(probs={{[0.2, 0.8]}})
+tfd.Multinomial(total_count={{10.0}}, probs={{[0.2, 0.8]}})
+tfd.Poisson(rate={{3.0}})
+```
+
+### Query a distribution
+verb: compute
+search: sample, prob, log_prob, mean, variance, cdf
+```
+d.sample({{1000}})
+d.prob({{x}}), d.log_prob({{x}})
+d.mean(), d.stddev(), d.variance()
+d.cdf({{x}})            # not available for every distribution
+```
+
+### Fit parameters by maximum likelihood
+verb: train
+search: MLE, negative log-likelihood, TransformedVariable
+```
+mu = tf.Variable(0.0)
+rho = tf.Variable(0.0)                       # scale = softplus(rho) > 0
+opt = tf.keras.optimizers.Adam({{0.05}})
+for step in range({{500}}):
+    with tf.GradientTape() as tape:
+        d = tfd.Normal(mu, tf.math.softplus(rho))
+        nll = -tf.reduce_mean(d.log_prob({{data}}))
+    grads = tape.gradient(nll, [mu, rho])
+    opt.apply_gradients(zip(grads, [mu, rho]))
+```
+
+### Train a network that outputs a distribution
+verb: train
+search: DistributionLambda, negative log likelihood, aleatoric
+```
+def nll(y_true, dist):
+    return -dist.log_prob(y_true)
+
+model = tf_keras.Sequential([
+    tf_keras.layers.Dense(32, activation="relu", input_shape=({{1}},)),
+    tf_keras.layers.Dense(2),
+    tfp.layers.DistributionLambda(
+        lambda t: tfd.Normal(t[..., :1], 1e-3 + tf.math.softplus(t[..., 1:]))),
+])
+model.compile(optimizer=tf_keras.optimizers.Adam({{0.01}}), loss=nll)
+```
+
+### Put uncertainty on the weights
+verb: define
+search: Bayesian neural network, DenseFlipout, Convolution2DFlipout, epistemic
+```
+n = len({{x_train}})
+kl = lambda q, p, _: tfd.kl_divergence(q, p) / n
+model = tf_keras.Sequential([
+    tfp.layers.DenseFlipout(64, activation="relu", kernel_divergence_fn=kl),
+    tfp.layers.DenseFlipout({{10}}, activation="softmax", kernel_divergence_fn=kl),
+])
+preds = np.stack([model(x_test) for _ in range(50)])     # weights resampled each call
+preds.mean(axis=0), preds.std(axis=0)
+```
+For images: `tfp.layers.Convolution2DFlipout(8, 3, padding="same", activation="relu")`.
+
+### Measure how far two distributions are
+verb: compute
+search: KL divergence, entropy, cross-entropy
+```
+p = tfd.Normal(0.0, 1.0)
+q = tfd.Normal({{1.0}}, {{2.0}})
+tfd.kl_divergence(p, q)      # KL(p || q), not symmetric
+p.entropy(), p.cross_entropy(q)
 ```

@@ -104,6 +104,16 @@ re.findall(r"\d+", {{s}})         # all matches
 re.sub(r"\s+", " ", {{s}})        # replaces
 ```
 
+### Split text into clean words
+verb: clean
+search: punctuation, translate, tokenize, isalpha, isdigit
+```
+import string
+clean = {{s}}.lower().translate(str.maketrans("", "", string.punctuation))
+words = clean.split()
+[w for w in words if w.isalpha()]      # only letters; .isdigit() for digits
+```
+
 ## Lists and tuples
 
 ### Build a list by transforming or filtering another
@@ -173,6 +183,16 @@ search: flatten, chain
 ```
 [x for sub in {{lists}} for x in sub]
 ```
+
+### Copy a list or a nested structure without linking it
+verb: create
+search: copy, deepcopy, alias, reference
+```
+import copy
+b = {{a}}.copy()               # new outer list, same inner objects
+b = copy.deepcopy({{a}})       # everything duplicated
+```
+`b = a` does not copy: both names point to the same list.
 
 ## Dictionaries and sets
 
@@ -320,6 +340,44 @@ t0 = time.perf_counter()
 print(f"{time.perf_counter() - t0:.2f} s")
 ```
 
+### Produce values one at a time
+verb: define
+search: generator, yield, lazy, iterator
+```
+def {{batches}}(xs, n):
+    for i in range(0, len(xs), n):
+        yield xs[i:i + n]
+
+for batch in {{batches}}({{data}}, {{32}}):
+    ...
+squares = (x * x for x in {{xs}})     # generator expression
+```
+
+### Pass a list or dictionary as arguments
+verb: run
+search: unpacking, star, kwargs
+```
+{{f}}(*{{args_list}})
+{{f}}(**{{options_dict}})
+```
+
+### Add behaviour around a function
+verb: define
+search: decorator, wraps
+```
+from functools import wraps
+def {{logged}}(func):
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        print("calling", func.__name__)
+        return func(*args, **kwargs)
+    return wrapper
+
+@{{logged}}
+def {{add}}(a, b):
+    return a + b
+```
+
 ## Classes
 
 ### Define a class
@@ -354,6 +412,65 @@ class {{Child}}({{Base}}):
     def __init__(self, x, extra):
         super().__init__(x)
         self.extra = extra
+```
+
+### Make objects printable, comparable and addable
+verb: define
+search: __str__, __eq__, __lt__, __add__, operator overloading, magic methods
+```
+class {{Money}}:
+    def __init__(self, v):
+        self.v = v
+    def __str__(self):            # print(obj)
+        return f"{self.v:.2f}"
+    def __eq__(self, other):      # a == b
+        return self.v == other.v
+    def __lt__(self, other):      # a < b, makes sorted() work
+        return self.v < other.v
+    def __add__(self, other):     # a + b
+        return type(self)(self.v + other.v)
+```
+
+### Make an object behave like a container
+verb: define
+search: __len__, __getitem__, __iter__, __contains__
+```
+class {{Deck}}:
+    def __init__(self, cards):
+        self.cards = list(cards)
+    def __len__(self):
+        return len(self.cards)
+    def __getitem__(self, i):
+        return self.cards[i]
+    def __iter__(self):
+        return iter(self.cards)
+```
+
+### Computed attributes and methods without self
+verb: define
+search: property, classmethod, staticmethod, setter
+```
+class {{Circle}}:
+    def __init__(self, r):
+        self.r = r
+
+    @property
+    def area(self):                 # used as obj.area
+        return 3.14159 * self.r ** 2
+
+    @classmethod
+    def from_diameter(cls, d):      # alternative constructor
+        return cls(d / 2)
+```
+
+### Force subclasses to implement a method
+verb: define
+search: abstract, abc, NotImplementedError, interface
+```
+from abc import ABC, abstractmethod
+class {{Shape}}(ABC):
+    @abstractmethod
+    def area(self): ...
 ```
 
 ## Files and paths
@@ -451,6 +568,76 @@ raise ValueError(f"invalid value: {x}")
 assert {{x.shape == (n, 3)}}, {{x.shape}}
 ```
 
+### Define your own exception
+verb: define
+search: custom exception, raise from
+```
+class {{DataError}}(Exception):
+    pass
+
+try:
+    ...
+except KeyError as e:
+    raise {{DataError}}("missing column") from e
+```
+
+### Stop in the middle of a program and look around
+verb: inspect
+search: debugger, breakpoint, pdb, traceback
+```
+breakpoint()          # n next, s step in, c continue, p x print, q quit
+import traceback
+traceback.print_exc()     # inside except: full error without stopping
+```
+
+## Testing
+
+### Test a function with unittest
+verb: check
+search: unittest, assertEqual, assertRaises, TestCase
+```
+import unittest
+class {{TestAdd}}(unittest.TestCase):
+    def setUp(self):
+        self.data = [1, 2]
+    def test_sum(self):
+        self.assertEqual(sum(self.data), 3)
+        self.assertAlmostEqual(0.1 + 0.2, 0.3)
+        with self.assertRaises(ValueError):
+            int("x")
+
+if __name__ == "__main__":
+    unittest.main()
+```
+
+### Test with pytest
+verb: check
+search: pytest, approx, raises, fixtures
+```
+# file {{test_utils}}.py, run with:  pytest -q
+import pytest
+def test_{{add}}():
+    assert 1 + 1 == 2
+    assert 0.1 + 0.2 == pytest.approx(0.3)
+    with pytest.raises(ZeroDivisionError):
+        1 / 0
+```
+
+### Turn docstring examples into tests
+verb: check
+search: doctest
+```
+def {{double}}(x):
+    """
+    >>> double(2)
+    4
+    """
+    return 2 * x
+
+import doctest
+doctest.testmod()
+```
+
 ## Scripts and environments
 
 ### Read command-line arguments
@@ -517,6 +704,27 @@ pip install -r requirements.txt
 pip freeze > requirements.txt
 ```
 
+### Import a module from another folder
+verb: configure
+search: sys.path, import, module, package
+```
+import sys
+sys.path.insert(0, {{"../src"}})
+import {{tools}}
+from {{tools}} import {{helper}}
+```
+
+### Use the notebook shortcuts
+verb: configure
+search: jupyter, magic, autoreload, timeit, inline
+```
+%load_ext autoreload
+%autoreload 2            # re-import edited modules
+%matplotlib inline
+%timeit {{sum(range(1000))}}
+!pip install {{package}}
+```
+
 ## Handy standard library
 
 ### Combine sequences
@@ -562,3 +770,59 @@ with open({{"obj.pkl"}}, "rb") as f:
     {{obj}} = pickle.load(f)
 ```
 Only open pickle files you trust: loading them can run code.
+
+### Use mathematical functions and constants
+verb: compute
+search: math, sqrt, log, factorial, gcd, isclose, inf
+```
+import math
+math.sqrt({{x}}), math.exp({{x}}), math.log({{x}}), math.log2({{x}})
+math.factorial({{5}}), math.comb({{5}}, 2), math.gcd({{12}}, {{18}})
+math.isclose({{a}}, {{b}}, rel_tol=1e-9)
+math.pi, math.inf, math.floor({{x}}), math.ceil({{x}})
+math.atan2({{dy}}, {{dx}})
+```
+
+### Compare the speed of two snippets
+verb: evaluate
+search: timeit, benchmark
+```
+from timeit import timeit
+timeit(lambda: {{sorted(range(1000))}}, number={{1000}})     # total seconds
+```
+
+### Read and write CSV without pandas
+verb: load
+search: csv, reader, writer, DictReader
+```
+import csv
+with open({{"data.csv"}}, newline="", encoding="utf-8") as f:
+    for row in csv.DictReader(f, delimiter={{","}}):
+        row[{{"name"}}]
+with open({{"out.csv"}}, "w", newline="", encoding="utf-8") as f:
+    csv.writer(f).writerows({{[["a", 1], ["b", 2]]}})
+```
+
+### Download data from the web
+verb: load
+search: requests, urllib, http, API, zipfile
+```
+import requests, io, zipfile
+r = requests.get({{url}}, params={{params}}, timeout=30)
+r.raise_for_status()
+r.json()          # or r.text, r.content
+zipfile.ZipFile(io.BytesIO(r.content)).extractall({{"data"}})
+```
+
+### Draw with turtle graphics
+verb: plot
+search: turtle, penup, pendown, Screen
+```
+import turtle
+t = turtle.Turtle()
+for _ in range({{4}}):
+    t.forward({{100}})
+    t.left({{90}})
+t.penup(); t.goto({{0}}, {{50}}); t.pendown()
+turtle.mainloop()
+```

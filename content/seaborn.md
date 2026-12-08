@@ -21,6 +21,15 @@ ax.set(title={{"Title"}})
 ```
 Functions with `ax=` draw on a panel; `relplot`, `displot`, `catplot` create their own figure.
 
+### Load an example dataset
+verb: load
+search: load_dataset, penguins, iris, tips, titanic
+```
+import seaborn as sns
+df = sns.load_dataset({{"penguins"}})      # downloads once
+sns.get_dataset_names()
+```
+
 ## Distributions
 
 ### Draw a histogram or a density per group
@@ -68,6 +77,21 @@ verb: inspect
 search: pairplot, explore
 ```
 sns.pairplot({{df}}, hue={{"group"}}, corner=True)
+```
+
+### Show two variables with their distributions
+verb: plot
+search: jointplot, marginal
+```
+sns.jointplot(data={{df}}, x={{"x"}}, y={{"y"}}, hue={{"group"}})
+```
+
+### Draw several columns as lines
+verb: plot
+search: lineplot, melt, wide, loss curves
+```
+long = {{df}}.melt(id_vars={{"epoch"}}, var_name="series", value_name="value")
+sns.lineplot(data=long, x={{"epoch"}}, y="value", hue="series")
 ```
 
 ## Categories
@@ -118,6 +142,14 @@ search: heatmap, confusion matrix
 ```
 sns.heatmap({{cm}}, annot=True, fmt="d", cmap="Blues",
             xticklabels={{classes}}, yticklabels={{classes}})
+```
+
+### Draw a heatmap of a table of two factors
+verb: plot
+search: heatmap, pivot, grid search
+```
+table = {{df}}.pivot_table(index={{"a"}}, columns={{"b"}}, values={{"score"}})
+sns.heatmap(table, annot=True, fmt=".2f", cmap="viridis")
 ```
 
 ## Grids

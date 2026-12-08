@@ -31,8 +31,10 @@ h1, h2, h3, p { margin: 0; }
 .search input { flex: 1; min-width: 0; border: 0; background: none; outline: 0; font-size: 16px; }
 kbd { font: 12px var(--mono); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; color: var(--muted); background: var(--surface); white-space: nowrap; }
 #theme { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 0 12px; white-space: nowrap; }
-#libs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-#libs .sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
+#libs { display: grid; gap: 6px; }
+.groups, .members { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.groups button { border: 0; border-radius: 999px; background: none; padding: 1px 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.groups button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
 .lib { text-decoration: none; border: 1px solid var(--line); border-bottom: 3px solid var(--c); border-radius: 5px; padding: 2px 8px; font-size: 14px; font-weight: 600; background: var(--surface); white-space: nowrap; }
 .lib[aria-current=page] { background: var(--c); border-color: var(--c); color: var(--on-c); }
 

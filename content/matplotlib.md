@@ -1,5 +1,37 @@
 # Matplotlib
 
+## Quick plots with plt
+
+### Plot quickly without creating axes
+verb: plot
+search: pyplot, plt.figure, plt.plot, plt.show, xlabel
+```
+import matplotlib.pyplot as plt
+plt.figure(figsize=({{8}}, {{5}}))
+plt.plot({{x}}, {{y}}, "-o", label={{"data"}})
+plt.xlabel({{"x"}})
+plt.ylabel({{"y"}})
+plt.title({{"Title"}})
+plt.xlim({{0}}, {{10}})
+plt.grid(True)
+plt.legend()
+plt.tight_layout()
+plt.show()
+```
+Format strings: colour `r g b k`, line `- -- : -.`, marker `o . x ^ s`.
+
+### Put panels side by side with plt.subplot
+verb: plot
+search: subplot, suptitle, panels
+```
+plt.subplot(1, 2, 1)          # rows, columns, position
+plt.plot({{x}}, {{y1}})
+plt.subplot(1, 2, 2)
+plt.hist({{y2}}, bins={{30}})
+plt.suptitle({{"Both"}})
+plt.show()
+```
+
 ## Set up the figure
 
 ### Create a figure with one panel
@@ -119,6 +151,74 @@ cs = ax.contour({{xx}}, {{yy}}, {{zz}}, levels={{10}}, colors="k")
 ax.clabel(cs)
 ```
 
+### Draw points or bars with error bars
+verb: plot
+search: errorbar, uncertainty, standard deviation
+```
+{{ax}}.errorbar({{x}}, {{mean}}, yerr={{std}}, fmt="o", capsize=4)
+```
+
+## Special plots
+
+### Draw a classifier's decision regions
+verb: plot
+search: decision boundary, contourf, meshgrid
+```
+xx, yy = np.meshgrid(np.linspace({{X}}[:, 0].min() - 1, {{X}}[:, 0].max() + 1, 300),
+                     np.linspace({{X}}[:, 1].min() - 1, {{X}}[:, 1].max() + 1, 300))
+Z = {{model}}.predict(np.c_[xx.ravel(), yy.ravel()]).reshape(xx.shape)
+plt.contourf(xx, yy, Z, alpha=0.3)
+plt.scatter({{X}}[:, 0], {{X}}[:, 1], c={{y}}, edgecolors="k")
+```
+Class labels must be numbers.
+
+### Label contour lines
+verb: plot
+search: contour, clabel, level curves, optimisation
+```
+cs = {{ax}}.contour({{xx}}, {{yy}}, {{zz}}, levels={{20}})
+{{ax}}.clabel(cs, inline=True, fontsize=8)
+```
+
+### Draw a 3-D surface or trajectory
+verb: plot
+search: 3d, projection, plot_surface, scatter3d
+```
+ax = plt.figure().add_subplot(projection="3d")
+ax.plot_surface({{xx}}, {{yy}}, {{zz}}, cmap="viridis")
+ax.plot({{xs}}, {{ys}}, {{zs}}, "r.-")
+ax.set_zlabel({{"z"}})
+ax.view_init(elev=30, azim=45)
+```
+
+### Draw arrows for a vector field
+verb: plot
+search: quiver, streamplot, phase portrait, gradient field
+```
+x, y = np.meshgrid(np.linspace({{-2}}, {{2}}, 20), np.linspace({{-2}}, {{2}}, 20))
+u, v = {{y}}, {{-x}}              # dx/dt, dy/dt
+plt.quiver(x, y, u, v)
+plt.streamplot(x, y, u, v)
+```
+
+### Draw circles, rectangles and arrows
+verb: plot
+search: patches, Circle, Rectangle, add_patch, arrow, annotate
+```
+from matplotlib.patches import Circle, Rectangle
+{{ax}}.add_patch(Circle(({{0}}, {{0}}), radius={{1}}, fill=False))
+{{ax}}.add_patch(Rectangle(({{0}}, {{0}}), {{2}}, {{1}}, alpha=0.3))
+{{ax}}.arrow(0, 0, 1, 1, head_width=0.1)
+{{ax}}.set_aspect("equal")
+```
+
+### Draw a pie chart
+verb: plot
+search: pie, share, proportion
+```
+{{ax}}.pie({{counts}}, labels={{names}}, autopct="%.1f%%")
+```
+
 ## Several plots together
 
 ### Create a grid of panels
@@ -165,6 +265,17 @@ search: set_visible, axis off
 ```
 for ax in axes.flat[{{n}}:]:
     ax.set_visible(False)
+```
+
+### Show a grid of images
+verb: plot
+search: imshow, subplots, gallery, cmap gray
+```
+fig, axes = plt.subplots({{2}}, {{5}}, figsize=(10, 4))
+for ax, img, title in zip(axes.flat, {{images}}, {{titles}}):
+    ax.imshow(img, cmap="gray")
+    ax.set_title(title)
+    ax.axis("off")
 ```
 
 ## Axes and scales
@@ -290,6 +401,46 @@ from matplotlib.colors import TwoSlopeNorm, LogNorm
 ax.imshow({{a}}, cmap="RdBu_r", norm=TwoSlopeNorm(vcenter=0))
 ax.imshow({{a}}, norm=LogNorm(vmin={{1e-3}}, vmax={{1}}))
 ```
+
+### Add a colour bar and use your own colours
+verb: configure
+search: colorbar, ListedColormap, BoundaryNorm, discrete
+```
+from matplotlib.colors import ListedColormap, BoundaryNorm
+cmap = ListedColormap([{{"white"}}, {{"green"}}, {{"red"}}])
+norm = BoundaryNorm([-0.5, 0.5, 1.5, 2.5], cmap.N)
+im = plt.imshow({{grid}}, cmap=cmap, norm=norm)
+plt.colorbar(im, ticks=[0, 1, 2])
+```
+
+## Animate
+
+### Animate a line over time
+verb: plot
+search: FuncAnimation, animation, gif, video
+```
+from matplotlib.animation import FuncAnimation
+fig, ax = plt.subplots()
+line, = ax.plot({{x}}, {{frames}}[0])
+def update(i):
+    line.set_data({{x}}, {{frames}}[i])
+    ax.set_title(f"step {i}")
+    return line,
+anim = FuncAnimation(fig, update, frames=len({{frames}}), interval=50)
+anim.save({{"out.gif"}}, writer="pillow")
+```
+In a notebook: `from IPython.display import HTML; HTML(anim.to_jshtml())`.
+
+### Update a plot while a loop runs
+verb: plot
+search: live, pause, clear_output
+```
+for i in range({{n}}):
+    plt.clf()
+    plt.plot({{history}}[:i + 1])
+    plt.pause(0.05)
+```
+In a notebook: `from IPython import display; display.clear_output(wait=True)` then `plt.show()`.
 
 ## Save
 

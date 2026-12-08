@@ -96,6 +96,23 @@ search: corr
 {{df}}.corr(numeric_only=True)
 ```
 
+### Count combinations of two columns
+verb: count
+search: crosstab, contingency table
+```
+pd.crosstab({{df}}[{{"a"}}], {{df}}[{{"b"}}])
+pd.crosstab({{df}}[{{"a"}}], {{df}}[{{"b"}}], normalize="index")   # row shares
+```
+
+### Show more rows and columns when printing
+verb: configure
+search: set_option, display, to_string
+```
+pd.set_option("display.max_columns", None)
+pd.set_option("display.max_rows", {{100}})
+print({{df}}.to_string())          # the whole table, once
+```
+
 ## Select
 
 ### Take one or more columns
@@ -140,6 +157,14 @@ search: set_index, reset_index
 {{df}}.reset_index(drop=True)
 ```
 
+### Take the columns of a given type
+verb: select
+search: select_dtypes, numeric, categorical
+```
+num = {{df}}.select_dtypes(include="number").columns
+cat = {{df}}.select_dtypes(exclude="number").columns
+```
+
 ## Filter
 
 ### Keep the rows that meet a condition
@@ -180,6 +205,15 @@ search: nlargest, nsmallest, top
 ```
 {{df}}.nlargest({{5}}, {{"col"}})
 {{df}}.nsmallest({{5}}, {{"col"}})
+```
+
+### Filter with a text expression
+verb: filter
+search: query
+```
+{{df}}.query({{"age > 30 and city == 'Zurich'"}})
+limit = {{10}}
+{{df}}.query("{{col}} > @limit")      # @ reads a Python variable
 ```
 
 ## Clean
@@ -230,6 +264,24 @@ sub = {{df}}[{{df}}[{{"a"}}] > {{0}}].copy()
 ```
 Always assign with `.loc[rows, column]`; use `.copy()` if you want an independent table.
 
+### Find missing and impossible values
+verb: check
+search: isnull, isna, any, inf, validate
+```
+{{df}}.isnull().sum()                       # per column
+{{df}}[{{df}}.isnull().any(axis=1)]         # rows with a gap
+{{df}}[{{"col"}}] = {{df}}[{{"col"}}].replace([np.inf, -np.inf], np.nan)
+```
+
+### Remove outliers
+verb: clean
+search: outlier, IQR, quantile, z-score
+```
+q1, q3 = {{df}}[{{"col"}}].quantile([0.25, 0.75])
+iqr = q3 - q1
+{{df}} = {{df}}[{{df}}[{{"col"}}].between(q1 - 1.5 * iqr, q3 + 1.5 * iqr)]
+```
+
 ## Transform
 
 ### Create a column from others
@@ -275,6 +327,31 @@ search: diff, cumsum, rolling, shift, pct_change
 {{df}}[{{"col"}}].cumsum()
 {{df}}[{{"col"}}].rolling({{7}}).mean()
 {{df}}[{{"col"}}].shift(1)        # value of the previous row
+```
+
+### Map values with a dictionary or cut them into classes
+verb: transform
+search: map, cut, qcut, bins, categorise
+```
+{{df}}[{{"code"}}] = {{df}}[{{"name"}}].map({{{"yes": 1, "no": 0}}})
+pd.cut({{df}}[{{"age"}}], bins=[0, 18, 65, 120], labels=["child", "adult", "senior"])
+pd.qcut({{df}}[{{"x"}}], q=4, labels=False)      # quartiles
+```
+`map` gives NaN for values missing from the dictionary; `replace` keeps them.
+
+### Turn categories into 0/1 columns
+verb: transform
+search: get_dummies, one-hot
+```
+pd.get_dummies({{df}}, columns=[{{"col"}}], drop_first=False, dtype=int)
+```
+
+### Compare each row with the previous one
+verb: transform
+search: shift, lag, lead, diff
+```
+{{df}}[{{"prev"}}] = {{df}}[{{"x"}}].shift(1)
+{{df}}[{{"step"}}] = {{df}}.groupby({{"id"}})[{{"x"}}].diff()
 ```
 
 ## Text and dates
@@ -363,6 +440,16 @@ search: pivot_table, rows and columns
                values={{"value"}}, aggfunc="mean")
 ```
 
+### Loop over the groups
+verb: loop
+search: groupby, iterate, itertuples, iterrows
+```
+for name, group in {{df}}.groupby({{"col"}}):
+    ...
+for row in {{df}}.itertuples(index=False):
+    row.{{col}}
+```
+
 ## Combine and reshape
 
 ### Join two tables on a key
@@ -423,4 +510,12 @@ search: plot, hist, quick plot
 ```
 {{df}}[{{"col"}}].hist(bins={{30}})
 {{df}}.plot(x={{"x"}}, y={{"y"}}, kind="scatter")
+```
+
+### Print a table for a report
+verb: save
+search: to_latex, to_markdown, round, style
+```
+{{df}}.round(2).to_markdown(index=False)     # needs tabulate
+{{df}}.to_latex(index=False, float_format="%.2f")
 ```

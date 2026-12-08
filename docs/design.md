@@ -115,6 +115,8 @@ Libraries and stages of the first version, 4–6 cards per stage (about 300 in a
 
 Added after approval, at your request: PowerShell, and the libraries that appear in your recent projects (seaborn, TensorFlow/Keras with TFP, rasterio, GeoPandas, h5py, Slurm) plus Git. In all 16 libraries and 455 cards. The verbs became 23 (added compute, define, loop, check, manage).
 
+Extended on 2026-12-08 from the master's course code: gaps filled in the existing libraries, and new ones for algorithms, SciPy, SymPy, MATLAB, Plotly, Hugging Face, NLP, W&B, images, RDKit, R (seven) and databases (SQL, MongoDB, Neo4j). In all 36 libraries and 931 cards. Because of that the top bar now shows the groups and the libraries of one group at a time. **(my call)**
+
 Initial verbs (closed list, one per card): create, load, inspect, select, filter, sort, count, clean, transform, aggregate, combine, plot, train, evaluate, find, run, configure, save.
 
 ### Technical

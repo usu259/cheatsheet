@@ -17,16 +17,16 @@ const hue = (lib) => `--h:${lib.h};--k:${lib.k}`;
 // In "{{{" the first brace is real code: the placeholder starts at the last two.
 const PH = /\\\{\{|\{\{(?!\{)(.+?)\}\}/g;
 const codeText = (s) => s.replace(PH, (m, p) => (p === undefined ? "{{" : p));
-const codeHTML = (s) => esc(s)
+const codeHTML = (s, cm = "#") => esc(s)
   .replace(PH, (m, p) => (p === undefined ? "{{" : `<mark>${p}</mark>`))
-  .replace(/(^|\s)(#(?:\s.*)?)$/gm, '$1<span class="cm">$2</span>') // "# comment", not "#SBATCH" or "#!/bin/bash"
+  .replace(new RegExp(`(^|\\s)((?:${cm})(?:\\s.*)?)$`, "gm"), '$1<span class="cm">$2</span>') // "# comment", not "#SBATCH" or "#!/bin/bash"
   // a long line that wraps is indented further than the line it starts from (--i = leading spaces)
   .split("\n").map((l) => `<span class="ln" style="--i:${l.match(/^ */)[0].length}">${l || " "}</span>`).join("");
 const inline = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
 
 let LIBS = [], CARDS = [];
 const byId = {}, lastStage = {}, PROBLEMS = [];
-let backTo = "", only = "";
+let backTo = "", only = "", navGroup = "", navLib = "";
 
 /* ---------- content ---------- */
 
@@ -85,9 +85,6 @@ async function load() {
   });
   CARDS = LIBS.flatMap((l) => l.cards);
   CARDS.forEach((c, i) => (c.i = i));
-  $("#libs").innerHTML = LIBS.map((l, k) =>
-    (k && l.group !== LIBS[k - 1].group ? '<span class="sep"></span>' : "") +
-    `<a class="lib hue" style="${hue(l)}" href="#/${l.id}" data-lib="${l.id}">${esc(l.name)}</a>`).join("");
   route();
 }
 
@@ -95,15 +92,25 @@ async function load() {
 
 const card = (c, where) => `<article class="card hue" style="${hue(byId[c.lib])}">
 <h3>${where ? `<a class="where" href="#/${c.lib}/${slug(c.stage)}">${esc(c.stage)}</a>` : ""}${esc(c.title)}</h3>
-<pre tabindex="0" data-i="${c.i}" title="Click to copy">${codeHTML(c.code)}</pre>${c.note ? `<p class="note">${inline(c.note)}</p>` : ""}</article>`;
+<pre tabindex="0" data-i="${c.i}" title="Click to copy">${codeHTML(c.code, byId[c.lib].cm)}</pre>${c.note ? `<p class="note">${inline(c.note)}</p>` : ""}</article>`;
 
 const problems = (list) => (list.length
   ? `<div class="problems"><strong>${list.length} ${list.length === 1 ? "card to fix" : "cards to fix"}</strong><ul>${list.map((p) => `<li>${esc(p.msg)}</li>`).join("")}</ul></div>`
   : "");
 
+// The top bar shows the groups and, below, the libraries of one group.
+function nav(group) {
+  navGroup = group;
+  $("#libs").innerHTML = `<div class="groups">${[...new Set(LIBS.map((l) => l.group))].map((g) =>
+    `<button type="button" data-group="${esc(g)}" aria-pressed="${g === group}">${esc(g)}</button>`).join("")}</div>
+<div class="members">${LIBS.filter((l) => l.group === group).map((l) =>
+    `<a class="lib hue" style="${hue(l)}" href="#/${l.id}"${l.id === navLib ? ' aria-current="page"' : ""}>${esc(l.name)}</a>`).join("")}</div>`;
+}
+
 function mark(libId) {
-  document.querySelectorAll(".lib").forEach((a) =>
-    a.dataset.lib === libId ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  navLib = libId;
+  const group = libId ? byId[libId].group : navGroup || (LIBS[0] && LIBS[0].group);
+  nav(group);
 }
 
 function viewLib(lib, stageSlug) {
@@ -246,6 +253,13 @@ document.addEventListener("keydown", (e) => {
   } else if (e.key === "Enter" && document.activeElement.matches("pre[data-i]")) {
     copy(document.activeElement);
   }
+});
+
+$("#libs").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-group]");
+  if (!b) return;
+  nav(b.dataset.group);
+  $(`#libs [data-group="${CSS.escape(navGroup)}"]`).focus();
 });
 
 $("#theme").addEventListener("click", () => {
