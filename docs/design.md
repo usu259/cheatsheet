@@ -1,0 +1,136 @@
+# Cheatsheet by purpose: design
+
+Date: 2026-12-08. Items marked **(my call)** were decided by me and can be changed; the others were decided by you.
+
+Translated to English on 2026-12-08, together with the app and all its cards. The mockup in `mockups/` is still the original Italian one.
+
+## Why
+
+A page to keep beside the editor while you work, with ready-made snippets organised by *what you want to get done*, so you reach for AI less for everyday things. Static cheatsheets (PDFs, lists) are slow to consult.
+
+## Goals
+
+- Find the right snippet in a few seconds, knowing only what you want to do.
+- Usable in a narrow window (half a screen) without long scrolling.
+- Web app: one address, several computers, nothing to download by hand; it also works offline after the first visit; shareable with a link.
+- Content you can extend yourself, without going through me.
+
+## What it is not (for now)
+
+- No editor inside the app, no accounts, sync or favourites.
+- No "review" mode or quizzes.
+- No fields to fill in to rewrite the snippets: only highlighted placeholders.
+- Not complete documentation: a few cards per stage, the ones you really need.
+
+## What would make it a failure
+
+- A list of functions with name-titles ("Strings", "GroupBy") instead of purpose-titles.
+- So many cards that scanning by eye becomes slow again.
+- Having to be online, or having to launch something, to consult it.
+
+## Approaches considered
+
+**How you find things** (tried in the mockup `mockups/design-options.html`):
+
+| | Idea | Outcome |
+|---|---|---|
+| A · Rail | Library → stage of work → a few cards | **Chosen**, as the view of each library |
+| B · Sheet | The whole library on one page, like quickref | Dropped: side by side it becomes one very long column |
+| C · Verbs | Verb → the same purpose across every library | **Chosen**, as the search screen |
+
+**How it is built:**
+
+| | Idea | Outcome |
+|---|---|---|
+| Local files + generated page | A script that produces an `index.html` | Dropped: it has to be copied to every computer |
+| App with editor and local server | You edit cards from the interface | Dropped: too much to maintain, no offline and no multi-computer use |
+| Installable static web app | Static files at one address, offline cache | **Chosen** |
+
+## How it works
+
+### Two screens, one bar
+
+At the top, always: the search box and the libraries, each with its own colour. The colour follows every card of that library, wherever it appears.
+
+**Library (A).** On the left the rail of stages in working order, with the number of cards; on the right the cards of the chosen stage. One stage at a time.
+
+```
+[Search] [Python] [pandas] [NumPy] [Matplotlib] [PyTorch] …
+ ○ Load          │ Filter
+ ○ Inspect       │ ┌ Keep the rows that meet a condition
+ ● Filter        │ │ df[df["col"] > 0]
+ ○ Clean         │ └ short note
+```
+
+**Search (C).** A large box and, below it, the verbs (Load, Filter, Sort, Combine…). Choosing a verb or typing shows the cards grouped by library, side by side when there is room, stacked when the window is narrow. Each card shows its stage and links to the library at that point.
+
+- `Ctrl K` goes to search from anywhere; `Esc` takes you back where you were. **(my call)**
+- Search looks at title, code, verb, stage, library and extra keywords (synonyms). **(my call)**
+- The address remembers where you are (`#/pandas/filter`, `#/search/sort`): the back button works and you can send a link to an exact spot. **(my call)**
+
+### The card
+
+- Title: the purpose, as a phrase ("Keep the rows that meet a condition").
+- Code with the placeholders highlighted: the parts you change.
+- Optional one-line note: the usual trap, or the option you need most often.
+- Click the code to copy it (without the placeholder marks).
+
+### Look
+
+As in the mockup: light blue-grey background, white cards with a border in the library's colour, large code that is readable at a glance, yellow highlighter for the placeholders.
+
+- Dark theme that follows the system, with a switch. **(my call)**
+- System fonts (Segoe UI, Cascadia/Consolas): no files to download, identical offline. **(my call)**
+
+### Content
+
+One text file per library in `content/`, read directly by the app (no script to run). **(my call)**
+
+````
+## Filter
+
+### Keep the rows that meet a condition
+verb: filter
+search: where, mask, subset
+```
+{{df}}[{{df}}[{{"col"}}] > {{0}}]
+```
+Use & | ~ with parentheses, not and / or.
+````
+
+`##` is a stage, `###` a card, `{{…}}` a placeholder, the text after the code is the note. A card without code is reported by the app instead of silently disappearing.
+
+Libraries and stages of the first version, 4–6 cards per stage (about 300 in all) **(my call, free to correct)**:
+
+| Library | Stages |
+|---|---|
+| Python | Variables and types · Text · Lists and tuples · Dictionaries and sets · Conditions and loops · Functions · Classes · Files and paths · Errors · Modules and environments · Useful standard library |
+| pandas | Load · Inspect · Select · Filter · Clean · Transform · Text and dates · Aggregate · Combine and reshape · Export |
+| NumPy | Create · Shape and dimensions · Select and filter · Compute · Linear algebra · Random numbers · Reorder and combine · Save and load |
+| Matplotlib | Set up the figure · Plot · Several plots together · Axes and scales · Text and legends · Style and colours · Save |
+| PyTorch | Tensors · Device · Data · Define a model · Train · Evaluate · Save and load · Diagnose |
+| scikit-learn | Split the data · Prepare · Pipeline · Models · Evaluate · Tune · Save |
+| Shell (bash) | Files and folders · Find · Process text · Pipes and redirection · Variables and scripts · Loops and conditions · Processes |
+| Linux | Permissions and users · Processes and resources · Disk and archives · Network and SSH · Packages · Long sessions (tmux) · GPU and environments |
+
+Added after approval, at your request: PowerShell, and the libraries that appear in your recent projects (seaborn, TensorFlow/Keras with TFP, rasterio, GeoPandas, h5py, Slurm) plus Git. In all 16 libraries and 455 cards. The verbs became 23 (added compute, define, loop, check, manage).
+
+Initial verbs (closed list, one per card): create, load, inspect, select, filter, sort, count, clean, transform, aggregate, combine, plot, train, evaluate, find, run, configure, save.
+
+### Technical
+
+- Static files only, no framework and no build step: `index.html`, `style.css`, `app.js`, `sw.js`, `manifest.webmanifest`, `content/*.md`. **(my call)**
+- Offline: a service worker caches the app and the content; when there is a network it fetches the new version.
+- Installable as a desktop app from the browser (its own window).
+- Locally you try it with `python -m http.server` (offline needs `http://`, not a file opened with a double click).
+- Can be hosted on any static file service. I suggest GitHub Pages: free, the content has a history, and you can add a card from the GitHub website on any computer. **Publishing is a separate step, which I only do on your go-ahead.**
+
+## Left to the builder
+
+Parser details, cache strategy, exact measurements, minor shortcuts, the order of cards within a stage, the choice of individual cards.
+
+## Verification
+
+- All content files load with no cards reported.
+- In the browser: library → stage navigation, search by verb and by text, copy, `Ctrl K`/`Esc`, dark theme, 560 px and full width.
+- Offline: reload the page with the server stopped and find everything again.

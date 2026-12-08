@@ -1,0 +1,18 @@
+[
+  { "id": "python",     "name": "Python",       "group": "Python",         "h": 255, "k": 0.13 },
+  { "id": "numpy",      "name": "NumPy",        "group": "Python",         "h": 215, "k": 0.11 },
+  { "id": "pandas",     "name": "pandas",       "group": "Python",         "h": 295, "k": 0.15 },
+  { "id": "matplotlib", "name": "Matplotlib",   "group": "Plotting",       "h": 60,  "k": 0.13 },
+  { "id": "seaborn",    "name": "seaborn",      "group": "Plotting",       "h": 95,  "k": 0.12 },
+  { "id": "pytorch",    "name": "PyTorch",      "group": "Models",         "h": 30,  "k": 0.17 },
+  { "id": "tensorflow", "name": "TensorFlow",   "group": "Models",         "h": 0,   "k": 0.16 },
+  { "id": "sklearn",    "name": "scikit-learn", "group": "Models",         "h": 335, "k": 0.15 },
+  { "id": "rasterio",   "name": "rasterio",     "group": "Geodata & files", "h": 150, "k": 0.12 },
+  { "id": "geopandas",  "name": "GeoPandas",    "group": "Geodata & files", "h": 180, "k": 0.10 },
+  { "id": "h5py",       "name": "h5py",         "group": "Geodata & files", "h": 125, "k": 0.12 },
+  { "id": "bash",       "name": "Bash",         "group": "System",         "h": 145, "k": 0.05 },
+  { "id": "linux",      "name": "Linux",        "group": "System",         "h": 90,  "k": 0.05 },
+  { "id": "slurm",      "name": "Slurm",        "group": "System",         "h": 20,  "k": 0.06 },
+  { "id": "powershell", "name": "PowerShell",   "group": "System",         "h": 250, "k": 0.06 },
+  { "id": "git",        "name": "Git",          "group": "System",         "h": 320, "k": 0.06 }
+]

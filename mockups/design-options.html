@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheatsheet: tre modi di trovare</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E9EDF2; --surface:#fff; --ink:#18202B; --muted:#5C6878; --line:#CFD6DF;
+  --code-bg:#F3F5F8; --mark:#FFE27A;
+  --ui:"Atkinson Hyperlegible Next","Segoe UI",system-ui,sans-serif;
+  --mono:"Atkinson Hyperlegible Mono",Consolas,"Cascadia Mono",monospace;
+  --python:#2F6DA8; --pandas:#5A3FA6; --numpy:#147E8F; --torch:#C7402B; --shell:#2C7A4B;
+  --matplotlib:#B5630F; --sklearn:#8A6A00; --linux:#46505E;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#D5DBE3;color:var(--ink);font:15px/1.45 var(--ui)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* barra del mockup (non fa parte dell'app) */
+.meta{background:var(--ink);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.meta p{margin:0;flex:1 1 320px;color:#C4CCD8;font-size:14px}
+.seg{display:inline-flex;border:1px solid #55617A;border-radius:6px;overflow:hidden}
+.seg button{background:none;border:0;color:#C4CCD8;padding:6px 12px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:600}
+.stage{margin:18px auto;background:var(--bg);container-type:inline-size;min-height:640px;border:1px solid #B4BDC9}
+
+/* pezzi comuni */
+.top{display:flex;gap:10px;align-items:center;padding:10px 12px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.search{flex:1 1 200px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:var(--bg)}
+.search input{border:0;background:none;outline:0;width:100%}
+kbd{font:12px var(--mono);border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--muted);background:var(--surface);white-space:nowrap}
+.libs{display:flex;gap:4px;flex-wrap:wrap}
+.lib{border:1px solid var(--line);background:var(--surface);border-radius:5px;padding:4px 9px;font-weight:600;border-bottom:3px solid var(--c)}
+.lib[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.card{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:5px;margin:0 0 12px;break-inside:avoid}
+.card h4{margin:0;padding:9px 11px 6px;font-size:15px;font-weight:600;line-height:1.3}
+.card .tag{float:right;font-size:12px;font-weight:600;color:var(--c);margin-left:8px}
+.card pre{margin:0;padding:9px 11px;background:var(--code-bg);font:13.5px/1.5 var(--mono);white-space:pre-wrap;word-break:break-word;cursor:copy;position:relative}
+.card pre:hover::after{content:"clic per copiare";position:absolute;right:6px;top:4px;font:11px var(--ui);color:var(--muted)}
+.card pre.ok::after{content:"copiato";position:absolute;right:6px;top:4px;font:600 11px var(--ui);color:var(--shell)}
+.card .note{margin:0;padding:6px 11px 9px;font-size:13.5px;color:var(--muted)}
+mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
+.cm{color:#7A8698}
+.empty{color:var(--muted);padding:30px 14px}
+.legend{font-size:13px;color:var(--muted);padding:8px 14px 0}
+h3{margin:0 0 10px;font-size:20px;font-weight:700}
+
+/* A: binario delle fasi */
+.A .body{display:grid;grid-template-columns:190px 1fr}
+.A .rail{padding:16px 0 16px 14px;border-right:1px solid var(--line);background:var(--surface);min-height:580px}
+.A .rail ol{list-style:none;margin:0;padding:0;position:relative}
+.A .rail ol::before{content:"";position:absolute;left:6px;top:12px;bottom:12px;width:2px;background:var(--line)}
+.A .rail button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;padding:7px 8px 7px 0;position:relative}
+.A .rail button::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--surface);border:2px solid var(--line);flex:none;z-index:1}
+.A .rail button[aria-current=true]{font-weight:700}
+.A .rail button[aria-current=true]::before{background:var(--c);border-color:var(--c)}
+.A .rail small{margin-left:auto;padding-right:10px;color:var(--muted);font:12px var(--mono)}
+.A .pane{padding:16px 14px}
+.A .grid{columns:300px 2;column-gap:12px}
+@container (max-width:680px){
+  .A .body{grid-template-columns:128px 1fr}
+  .A .rail{padding-left:8px}.A .rail small{display:none}
+}
+
+/* B: tavola intera */
+.B .body{display:grid;grid-template-columns:1fr 150px}
+.B .sheet{padding:14px}
+.B section{margin-bottom:18px}
+.B section h3{font-size:15px;background:var(--c);color:#fff;padding:5px 10px;border-radius:4px;margin-bottom:10px}
+.B .grid{columns:280px 3;column-gap:12px}
+.B .card.dim{opacity:.18}
+.B .map{position:sticky;top:0;align-self:start;padding:14px 10px;border-left:1px solid var(--line);background:var(--surface);min-height:580px}
+.B .map a{display:block;color:inherit;text-decoration:none;font-size:13.5px;padding:3px 0}
+.B .map i{display:block;height:5px;background:var(--c);opacity:.55;border-radius:2px;margin-top:2px}
+.B .map a:hover i{opacity:1}
+@container (max-width:680px){
+  .B .body{grid-template-columns:1fr}
+  .B .map{order:-1;position:sticky;top:0;z-index:2;min-height:0;border-left:0;border-bottom:1px solid var(--line);display:flex;gap:10px;overflow-x:auto;padding:8px 12px}
+  .B .map a{white-space:nowrap}
+}
+
+/* C: verbi × librerie */
+.C .hero{padding:22px 14px 14px;background:var(--surface);border-bottom:1px solid var(--line)}
+.C .hero .search{padding:11px 14px;font-size:18px;background:var(--bg)}
+.C .verbs{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.C .verbs button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 13px}
+.C .verbs button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
+.C .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;padding:14px;align-items:start}
+.C .col h3{font-size:15px;color:var(--c);border-bottom:3px solid var(--c);padding-bottom:4px}
+</style>
+</head>
+<body>
+
+<div class="meta">
+  <div class="seg" id="pick" role="group" aria-label="Design">
+    <button data-d="A">A · Binario</button><button data-d="B">B · Tavola</button><button data-d="C">C · Verbi</button>
+  </div>
+  <div class="seg" id="width" role="group" aria-label="Larghezza">
+    <button data-w="560px">Affiancata all'editor</button><button data-w="1180px">Finestra intera</button>
+  </div>
+  <p id="why"></p>
+</div>
+
+<div class="stage" id="stage"></div>
+
+<script>
+const LIBS={python:"Python",pandas:"pandas",numpy:"NumPy",matplotlib:"Matplotlib",torch:"PyTorch",sklearn:"scikit-learn",shell:"Shell",linux:"Linux"};
+// «…» = segnaposto: la parte che cambi tu
+const D=[
+["pandas","Caricare","caricare","Leggere un CSV",'«df» = pd.read_csv(«"dati.csv"», sep=",",\n                 parse_dates=[«"data"»])',""],
+["pandas","Caricare","caricare","Leggere solo alcune colonne",'pd.read_csv(«"dati.csv"», usecols=[«"a"», «"b"»])',"Più veloce e meno memoria sui file grandi."],
+["pandas","Ispezionare","ispezionare","Vedere forma, tipi e valori mancanti",'«df».shape\n«df».info()\n«df».isna().sum()',""],
+["pandas","Ispezionare","contare","Contare i valori di una colonna",'«df»[«"col"»].value_counts(normalize=True)',"normalize=True restituisce le frazioni."],
+["pandas","Filtrare","filtrare","Tenere le righe che rispettano una condizione",'«df»[«df»[«"col"»] > «0»]\n«df».query(«"col > 0"»)',""],
+["pandas","Filtrare","filtrare","Combinare più condizioni",'«df»[(«df»[«"a"»] > «0») & («df»[«"b"»] == «"x"»)]',"Usa & | ~ con le parentesi, non and / or."],
+["pandas","Filtrare","filtrare","Tenere le righe con valori in una lista",'«df»[«df»[«"col"»].isin([«"x"», «"y"»])]',""],
+["pandas","Pulire","pulire","Togliere o riempire i valori mancanti",'«df».dropna(subset=[«"col"»])\n«df»[«"col"»].fillna(«0»)',""],
+["pandas","Pulire","pulire","Togliere le righe duplicate",'«df».drop_duplicates(subset=[«"id"»], keep="first")',""],
+["pandas","Trasformare","trasformare","Creare una colonna da altre",'«df»[«"nuova"»] = «df»[«"a"»] / «df»[«"b"»]',""],
+["pandas","Trasformare","ordinare","Ordinare le righe per una colonna",'«df».sort_values(«"col"», ascending=False)',""],
+["pandas","Aggregare","aggregare","Calcolare una statistica per gruppo",'«df».groupby(«"gruppo"»)[«"col"»].mean()',""],
+["pandas","Aggregare","aggregare","Più statistiche per gruppo, con nomi",'«df».groupby(«"gruppo"»).agg(\n    media=(«"col"», "mean"),\n    n=(«"col"», "size"),\n)',""],
+["pandas","Unire","unire","Unire due tabelle su una chiave",'«a».merge(«b», on=«"id"», how="left")',"how: left, right, inner, outer."],
+["pandas","Unire","unire","Impilare tabelle con le stesse colonne",'pd.concat([«a», «b»], ignore_index=True)',""],
+["pandas","Esportare","salvare","Salvare in CSV",'«df».to_csv(«"out.csv"», index=False)',"Senza index=False scrive anche l'indice."],
+["numpy","Caricare","caricare","Caricare un array da file",'«a» = np.loadtxt(«"dati.csv"», delimiter=",")\n«a» = np.load(«"dati.npy"»)',""],
+["numpy","Filtrare","filtrare","Tenere gli elementi che rispettano una condizione",'«a»[«a» > «0»]',""],
+["numpy","Riordinare","ordinare","Ordinare un array",'np.sort(«a», axis=-1)\n«a».argsort()   # indici che ordinano',""],
+["numpy","Calcolare","contare","Contare i valori unici",'valori, n = np.unique(«a», return_counts=True)',""],
+["python","File","caricare","Leggere un file di testo",'with open(«"note.txt"», encoding="utf-8") as f:\n    righe = f.read().splitlines()',""],
+["python","Liste","filtrare","Filtrare una lista",'[x for x in «xs» if «x > 0»]',""],
+["python","Liste","ordinare","Ordinare una lista per una chiave",'sorted(«xs», key=lambda x: «x.campo», reverse=True)',"sorted crea una lista nuova; .sort() modifica quella esistente."],
+["python","Liste","contare","Contare le occorrenze",'from collections import Counter\nCounter(«xs»).most_common(«5»)',""],
+["torch","Modello","caricare","Caricare i pesi di un modello",'«model».load_state_dict(\n    torch.load(«"pesi.pt"», map_location=«device»))',""],
+["torch","Tensori","filtrare","Filtrare con una maschera",'«t»[«t» > «0»]\ntorch.where(«t» > «0», «t», «0.0»)',""],
+["torch","Tensori","ordinare","Ordinare un tensore",'valori, indici = torch.sort(«t», dim=-1, descending=True)',""],
+["shell","File","ispezionare","Vedere l'inizio di un file",'head -n «20» «file.csv»',""],
+["shell","Testo","filtrare","Tenere le righe che contengono un testo",'grep -n «"testo"» «file.txt»',"-i ignora maiuscole, -v inverte."],
+["shell","Testo","ordinare","Ordinare le righe di un file",'sort -t, -k«2» -n «file.csv»',"-k colonna, -n numerico, -r inverso."],
+["shell","Testo","contare","Contare righe e occorrenze",'wc -l «file.txt»\nsort «file.txt» | uniq -c | sort -rn',""],
+].map(([lib,stage,verb,title,code,note])=>({lib,stage,verb,title,code,note}));
+
+const WHY={
+ A:"Una fase alla volta. Scegli la libreria, poi il punto del lavoro in cui ti trovi: vedi solo le poche schede di quella fase. La ricerca attraversa tutte le librerie.",
+ B:"Tutta la libreria su un foglio, come quickref. Trovi con gli occhi e con la memoria della posizione; la ricerca attenua le schede che non c'entrano senza spostarle.",
+ C:"Parti dal verbo, non dalla libreria. Lo stesso scopo è mostrato affiancato in Python, NumPy, pandas, PyTorch e shell."
+};
+const S={d:"A",w:"560px",lib:"pandas",stage:"Filtrare",verb:"ordinare",q:""};
+const $=s=>document.querySelector(s);
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const code=s=>esc(s).replace(/«(.*?)»/g,"<mark>$1</mark>").replace(/(#.*)$/gm,'<span class="cm">$1</span>');
+const hit=c=>!S.q||(c.title+" "+c.code+" "+c.verb+" "+c.stage+" "+LIBS[c.lib]).toLowerCase().includes(S.q.toLowerCase());
+const card=(c,tag)=>`<article class="card${S.d=="B"&&!hit(c)?" dim":""}" style="--c:var(--${c.lib})">
+ <h4>${tag?`<span class="tag">${LIBS[c.lib]}</span>`:""}${esc(c.title)}</h4>
+ <pre data-raw="${esc(c.code.replace(/[«»]/g,"")).replace(/"/g,"&quot;")}">${code(c.code)}</pre>${c.note?`<p class="note">${esc(c.note)}</p>`:""}</article>`;
+const stagesOf=lib=>[...new Set(D.filter(c=>c.lib==lib).map(c=>c.stage))];
+const libBar=()=>`<div class="libs">${Object.keys(LIBS).map(l=>`<button class="lib" style="--c:var(--${l})" data-lib="${l}" aria-pressed="${l==S.lib}">${LIBS[l]}</button>`).join("")}</div>`;
+const searchBox=ph=>`<label class="search"><input id="q" placeholder="${ph}" value="${esc(S.q)}" autocomplete="off"><kbd>Ctrl K</kbd></label>`;
+const legend=`<p class="legend">Le parti <mark>evidenziate</mark> sono quelle che cambi tu. Clic sul codice per copiarlo.</p>`;
+
+function viewA(){
+  const st=stagesOf(S.lib); if(!st.includes(S.stage)) S.stage=st[0];
+  const res=S.q?D.filter(hit):D.filter(c=>c.lib==S.lib&&c.stage==S.stage);
+  const pane=!st.length&&!S.q?`<p class="empty">Nel mockup ${LIBS[S.lib]} non ha ancora schede. Prova pandas.</p>`
+    :`<h3>${S.q?`${res.length} schede per «${esc(S.q)}» in tutte le librerie`:S.stage}</h3><div class="grid">${res.map(c=>card(c,!!S.q)).join("")||'<p class="empty">Nessuna scheda. Prova un altro verbo, ad esempio «ordinare».</p>'}</div>`;
+  return `<div class="A" style="--c:var(--${S.lib})"><div class="top">${libBar()}${searchBox("Cosa vuoi fare?")}</div>
+  <div class="body"><nav class="rail" aria-label="Fasi"><ol>${st.map(s=>`<li><button data-stage="${s}" aria-current="${!S.q&&s==S.stage}">${s}<small>${D.filter(c=>c.lib==S.lib&&c.stage==s).length}</small></button></li>`).join("")}</ol></nav>
+  <div class="pane">${pane}</div></div>${legend}</div>`;
+}
+function viewB(){
+  const st=stagesOf(S.lib);
+  return `<div class="B" style="--c:var(--${S.lib})"><div class="top">${libBar()}${searchBox("Filtra questo foglio")}</div>
+  <div class="body"><div class="sheet">${st.length?st.map(s=>`<section id="s-${s}"><h3>${s}</h3><div class="grid">${D.filter(c=>c.lib==S.lib&&c.stage==s).map(c=>card(c)).join("")}</div></section>`).join(""):`<p class="empty">Nel mockup ${LIBS[S.lib]} non ha ancora schede. Prova pandas.</p>`}</div>
+  <nav class="map" aria-label="Mappa del foglio">${st.map(s=>`<a href="#s-${s}">${s}<i style="width:${D.filter(c=>c.lib==S.lib&&c.stage==s).length*30}%"></i></a>`).join("")}</nav></div>${legend}</div>`;
+}
+function viewC(){
+  const verbs=[...new Set(D.map(c=>c.verb))];
+  const res=D.filter(c=>S.q?hit(c):c.verb==S.verb);
+  const libs=Object.keys(LIBS).filter(l=>res.some(c=>c.lib==l));
+  return `<div class="C"><div class="hero">${searchBox("Cosa vuoi fare? ordinare, unire, contare…")}
+  <div class="verbs">${verbs.map(v=>`<button data-verb="${v}" aria-pressed="${!S.q&&v==S.verb}">${v[0].toUpperCase()+v.slice(1)}</button>`).join("")}</div></div>
+  <div class="cols">${libs.map(l=>`<div class="col" style="--c:var(--${l})"><h3>${LIBS[l]}</h3>${res.filter(c=>c.lib==l).map(c=>card(c)).join("")}</div>`).join("")||'<p class="empty">Nessuna scheda. Prova un altro verbo, ad esempio «ordinare».</p>'}</div>${legend}</div>`;
+}
+function render(keep){
+  $("#stage").style.maxWidth=S.w; $("#why").textContent=WHY[S.d];
+  document.querySelectorAll("#pick button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.d==S.d));
+  document.querySelectorAll("#width button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.w==S.w));
+  $("#stage").innerHTML={A:viewA,B:viewB,C:viewC}[S.d]();
+  if(keep){const q=$("#q");q.focus();q.setSelectionRange(q.value.length,q.value.length)}
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button,pre"); if(!b) return;
+  if(b.tagName=="PRE"){ try{navigator.clipboard.writeText(b.dataset.raw)}catch(_){ } b.classList.add("ok"); setTimeout(()=>b.classList.remove("ok"),900); return; }
+  const d=b.dataset;
+  if(d.d){S.d=d.d;S.q=""} else if(d.w)S.w=d.w; else if(d.lib){S.lib=d.lib;S.q=""} else if(d.stage){S.stage=d.stage;S.q=""} else if(d.verb){S.verb=d.verb;S.q=""} else return;
+  render();
+});
+document.addEventListener("input",e=>{ if(e.target.id=="q"){S.q=e.target.value;render(true)} });
+document.addEventListener("keydown",e=>{ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=="k"){e.preventDefault();$("#q").focus()} });
+render();
+</script>
+</body>
+</html>

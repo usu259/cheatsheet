@@ -1,0 +1,49 @@
+# Cheatsheet by purpose
+
+Code snippets organised by *what you want to get done*. Each library is split into stages of work; search runs across every library.
+
+## Open it locally
+
+```
+python -m http.server 8765
+```
+
+Then open <http://localhost:8765>. After the first visit it also works with the server stopped and without a network. From the browser menu (Chrome or Edge), "Install app" opens it in a window of its own.
+
+## Use it
+
+- **Libraries at the top**: each opens on its first stage; pick the stage on the left.
+- **Search box** (`Ctrl K` or `/`): type what you want to do, or the name of a function. `Esc` takes you back where you were.
+- **Verbs**: the same purpose across every library.
+- **Click the code**: copies it. To copy only a part, select it.
+- The highlighted parts are the ones to replace with your own names.
+
+## Add a card
+
+Open the library's file in `content/` and add:
+
+````
+### Title that states the purpose
+verb: filter
+search: extra, words, for the search
+```
+{{df}}[{{df}}[{{"col"}}] > {{0}}]
+```
+Optional one-line note.
+````
+
+- `## Name` starts a new stage; `### Title` starts a new card.
+- `{{…}}` marks a placeholder. To write two real braces: `\{{`.
+- `verb:` must be one of those listed at the top of `app.js` (`VERBS`).
+- `search:` is optional: synonyms and function names that are not already in the title or the code.
+
+Reload the page: if a card has a problem (missing code, unknown verb) the app reports it at the bottom.
+
+## Add a library
+
+1. Create `content/name.md`.
+2. Add a line to `content/index.json`: `id` (the file name), `name`, `group`, and the colour as hue `h` (0–360) and chroma `k` (0.05–0.17).
+
+## Put it online
+
+It is only static files: copy them as they are to a service such as GitHub Pages. `docs/` and `mockups/` are not needed by the app.
