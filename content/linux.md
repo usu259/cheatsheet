@@ -156,9 +156,29 @@ search: scp, rsync, transfer
 ```
 scp {{file}} {{user}}@{{host}}:{{/path/}}
 scp -r {{user}}@{{host}}:{{/remote/folder}} .
+scp {{user}}@{{host}}:{{/remote/file}} .          # the dot means "here", the current folder
 rsync -avh --progress {{source}}/ {{user}}@{{host}}:{{/destination}}/
 ```
 `rsync` resumes where it stopped and copies only what has changed.
+
+### Mirror a folder to a cluster, deleting what you removed locally
+verb: manage
+search: rsync, upload, sync, delete, exclude, dry run
+```
+# 1. dry run: only lists what would happen
+rsync -avn --delete --exclude '.git/' --exclude '__pycache__/' --exclude '{{outputs/}}' {{local_folder}}/ {{user}}@{{host}}:{{/remote/folder}}/
+# 2. the real copy: the same command without the n
+rsync -av --delete --exclude '.git/' --exclude '__pycache__/' --exclude '{{outputs/}}' {{local_folder}}/ {{user}}@{{host}}:{{/remote/folder}}/
+```
+`--delete` removes on the destination whatever is not in the source, except the excluded folders: so edit the code only locally. A final `/` on the source copies its contents; without it the folder itself is copied inside the destination.
+
+### Download the results without the big files
+verb: manage
+search: rsync, download, exclude, checkpoints, results
+```
+rsync -av --exclude='*.pt' {{user}}@{{host}}:{{/remote/outputs}}/{{run}} {{local_folder}}/
+```
+The `--exclude` keeps the checkpoints (`*.pt`) on the cluster. Add `-n` first to see what would be copied.
 
 ### Open locally a service running on the server
 verb: configure
@@ -219,7 +239,9 @@ module avail {{cuda}}
 module load {{cuda/12.1}}
 module list
 module purge
+module load {{modules}} && source {{venv}}/bin/activate     # software and Python environment, in one line
 ```
+The modules last for one session: load them again after each new `ssh`. A job script loads its own.
 
 ## Long sessions
 

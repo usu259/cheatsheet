@@ -40,20 +40,45 @@ const indexCard = (c, lib) => {
 /* ---------- private cards ---------- */
 
 // Your own cards (logins, paths) live only in this browser's localStorage: they are never in the repository.
+// They are grouped in sections, which you create yourself.
 const STORE = "codeTemplater.private";
 const PRIVATE = { id: "private", name: "My cards", group: "Private", h: 112, k: 0.12, stages: [], cards: [] };
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const valid = (list) => (Array.isArray(list) ? list : [])
-  .filter((m) => m && typeof m.title === "string" && typeof m.code === "string")
-  .map((m) => ({ id: String(m.id || newId()), title: m.title.trim(), code: m.code, note: typeof m.note === "string" ? m.note.trim() : "" }))
-  .filter((m) => m.title && m.code.trim());
-let mine = [], editing = ""; // editing: the id of the card in the form, "new", or ""
-try { mine = valid(JSON.parse(localStorage[STORE] || "[]")); } catch (e) { /* unreadable: start empty */ }
+let sections = [], mine = []; // the names of the sections, and the cards, each with its section
+let editing = "", secEdit = ""; // what the open form is for: a card (its id, or "new") or a section (its name, or "new")
+
+// A section is found by the slug of its name, because the address uses the slug.
+const secOf = (name) => {
+  name = String(name || "").trim() || "General";
+  return sections.find((s) => slug(s) === slug(name)) || (sections.push(name), name);
+};
+
+// Reads sections and cards from the storage or from an imported file (the older format, a plain list of cards, works too).
+// Returns the number of cards read, or -1 when it is not such a file.
+function absorb(raw) {
+  const cards = Array.isArray(raw) ? raw : raw && raw.cards, names = raw && raw.sections;
+  if (!Array.isArray(cards) && !Array.isArray(names)) return -1;
+  for (const n of Array.isArray(names) ? names : []) if (typeof n === "string" && slug(n)) secOf(n);
+  let count = 0;
+  for (const m of Array.isArray(cards) ? cards : []) {
+    if (!m || typeof m.title !== "string" || typeof m.code !== "string" || !m.title.trim() || !m.code.trim()) continue;
+    const c = {
+      id: String(m.id || newId()), title: m.title.trim(), code: m.code, note: typeof m.note === "string" ? m.note.trim() : "",
+      section: secOf(typeof m.section === "string" && slug(m.section) ? m.section : "General"),
+    };
+    const at = mine.findIndex((x) => x.id === c.id);
+    if (at < 0) mine.push(c); else mine[at] = c;
+    count++;
+  }
+  return count;
+}
+try { absorb(JSON.parse(localStorage[STORE] || "[]")); } catch (e) { /* unreadable: start empty */ }
 
 // The private cards join the others, so search and copy work on them too.
 function refreshPrivate() {
+  PRIVATE.stages = [...sections];
   PRIVATE.cards = mine.map((m) => {
-    const c = { lib: PRIVATE.id, stage: "", title: m.title, verb: "", keys: "", code: m.code, note: m.note };
+    const c = { lib: PRIVATE.id, stage: m.section, title: m.title, verb: "", keys: "", code: m.code, note: m.note };
     indexCard(c, PRIVATE);
     return c;
   });
@@ -61,9 +86,14 @@ function refreshPrivate() {
   CARDS.forEach((c, i) => (c.i = i));
 }
 
-function commit() {
-  try { localStorage[STORE] = JSON.stringify(mine); } catch (e) { toast("The browser could not store it"); }
+// Saves, then shows the section `to`; without it, the page that is open stays.
+function commit(to) {
+  try { localStorage[STORE] = JSON.stringify({ sections, cards: mine }); } catch (e) { toast("The browser could not store it"); }
   refreshPrivate();
+  if (to !== undefined) {
+    lastStage[PRIVATE.id] = to;
+    history.replaceState(null, "", "#/private" + (to ? "/" + slug(to) : ""));
+  }
   route();
 }
 
@@ -222,29 +252,46 @@ function viewSearch(query) {
   if (current) current.scrollIntoView({ block: "nearest", inline: "center" });
 }
 
-function viewPrivate() {
+// Like a library: the rail lists your sections, the page shows the cards of one of them.
+function viewPrivate(stageSlug) {
   const again = !!main.querySelector(".private"); // redrawing after a change: keep the scroll position
+  const stage = sections.find((s) => slug(s) === stageSlug)
+    || (sections.includes(lastStage[PRIVATE.id]) ? lastStage[PRIVATE.id] : sections[0]) || "";
+  lastStage[PRIVATE.id] = stage;
   q.value = "";
   mark(PRIVATE.id);
-  backTo = "#/private";
-  document.title = PRIVATE.name;
+  backTo = "#/private/" + slug(stage);
+  document.title = stage ? `${PRIVATE.name}: ${stage}` : PRIVATE.name;
+  const btn = (act, label, cls = "") => `<button class="btn ${cls}" type="button" data-act="${act}">${label}</button>`;
   const form = (m) => `<form class="edit" data-id="${esc(m.id || "")}">
 <label>Title<input name="title" value="${esc(m.title || "")}" required autocomplete="off" placeholder="What it is for, e.g. Log in to the school cluster"></label>
 <label>Text or code<textarea name="code" rows="4" required spellcheck="false" placeholder="ssh name@cluster.example.edu">${esc(m.code || "")}</textarea></label>
 <label>Note <small>(optional)</small><input name="note" value="${esc(m.note || "")}" autocomplete="off"></label>
-<div class="actions"><button class="btn primary" type="submit">Save</button><button class="btn" type="button" data-act="cancel">Cancel</button></div></form>`;
-  const tools = (m) => `<div class="actions" data-id="${esc(m.id)}"><button class="btn" type="button" data-act="edit">Edit</button><button class="btn" type="button" data-act="del">Delete</button></div>`;
-  main.innerHTML = `<div class="private hue" style="${hue(PRIVATE)}"><div class="pane">
-<h1><span>Private</span> ${esc(PRIVATE.name)}</h1>
+<label>Section<select name="section">${sections.map((s) => `<option${s === (m.section || stage) ? " selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
+<div class="actions"><button class="btn primary" type="submit">Save</button>${btn("cancel", "Cancel")}</div></form>`;
+  const name = secEdit === "new" ? "" : secEdit;
+  const secForm = `<form class="edit sec" data-kind="section" data-id="${esc(name)}">
+<label>Section name<input name="name" value="${esc(name)}" required autocomplete="off" placeholder="e.g. Cluster access"></label>
+<div class="actions"><button class="btn primary" type="submit">Save</button>${btn("cancel", "Cancel")}</div></form>`;
+  const tools = (m) => `<div class="actions" data-id="${esc(m.id)}">${btn("edit", "Edit")}${btn("del", "Delete")}</div>`;
+  const here = mine.map((m, k) => [m, PRIVATE.cards[k]]).filter(([m]) => m.section === stage);
+  const empty = !sections.length
+    ? "No sections yet. A section groups your cards, for example Cluster access or Servers. Start with New section."
+    : !here.length && editing !== "new" ? "This section is empty. Add a card with New card." : "";
+  main.innerHTML = `<div class="libview private hue" style="${hue(PRIVATE)}">
+<nav class="rail" aria-label="Your sections"><ol>${sections.map((s) =>
+    `<li><a href="#/private/${slug(s)}" aria-current="${s === stage}">${esc(s)}<small>${mine.filter((m) => m.section === s).length}</small></a></li>`).join("")}</ol>
+${sections.length ? btn("addsec", "New section") : ""}</nav>
+<div class="pane"><h1><span>${esc(PRIVATE.name)}</span> ${esc(stage)}</h1>
 <p class="lead">Your own cards: logins, folders, anything personal. They are saved only in this browser, on this device, and never go to GitHub. Anyone who can open this browser profile can read them, so keep passwords out (use an SSH key or a password manager). Clearing the site's data deletes them: use Export to keep a copy.</p>
-<div class="tools"><button class="btn primary" type="button" data-act="add">New card</button>
-<button class="btn" type="button" data-act="export"${mine.length ? "" : " disabled"}>Export</button>
-<button class="btn" type="button" data-act="import">Import</button><input id="imp" type="file" accept=".json,application/json" hidden></div>
-<div class="grid">${editing === "new" ? form({}) : ""}${mine.map((m, k) => (m.id === editing ? form(m) : card(PRIVATE.cards[k], false, tools(m)))).join("")}</div>
-${mine.length || editing === "new" ? "" : '<p class="empty">No cards yet. Add what only you need: your cluster login, your folders, the commands you always forget.</p>'}
-</div></div>`;
+<div class="tools">${stage ? btn("add", "New card", "primary") + btn("rensec", "Rename section") + btn("delsec", "Delete section") : btn("addsec", "New section", "primary")}
+<button class="btn" type="button" data-act="export"${mine.length || sections.length ? "" : " disabled"}>Export</button>
+${btn("import", "Import")}<input id="imp" type="file" accept=".json,application/json" hidden></div>
+${secEdit ? secForm : ""}
+<div class="grid">${editing === "new" ? form({}) : ""}${here.map(([m, c]) => (m.id === editing ? form(m) : card(c, false, tools(m)))).join("")}</div>
+${empty ? `<p class="empty">${empty}</p>` : ""}</div></div>`;
   const f = main.querySelector("form.edit");
-  if (f) { f.elements.title.focus(); f.scrollIntoView({ block: "nearest" }); }
+  if (f) { f.elements[0].focus(); f.scrollIntoView({ block: "nearest" }); }
   else if (!again) window.scrollTo(0, 0);
 }
 
@@ -253,8 +300,7 @@ function route() {
   try { parts = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent); }
   catch (e) { parts = [""]; }
   const lib = byId[parts[0]];
-  if (lib !== PRIVATE) editing = "";
-  if (lib === PRIVATE) viewPrivate();
+  if (lib === PRIVATE) viewPrivate(parts[1] || "");
   else if (lib) viewLib(lib, parts[1] || "");
   else viewSearch(parts[0] === "search" ? parts.slice(1).join("/") : "");
 }
@@ -289,7 +335,7 @@ function setTheme(theme) {
   $("#theme").textContent = theme === "dark" ? "Light theme" : "Dark theme";
 }
 
-window.addEventListener("hashchange", route);
+window.addEventListener("hashchange", () => { editing = secEdit = ""; route(); });
 
 q.addEventListener("input", () => {
   const h = "#/search/" + encodeURIComponent(q.value);
@@ -308,13 +354,17 @@ main.addEventListener("click", (e) => {
 
 // The buttons of the private page.
 function act(what, id) {
+  const here = lastStage[PRIVATE.id]; // the section on the page
+  if (/^(add|edit|addsec|rensec)$/.test(what)) editing = secEdit = ""; // one form at a time
   if (what === "add") editing = "new";
   else if (what === "edit") editing = id;
-  else if (what === "cancel") editing = "";
+  else if (what === "addsec") secEdit = "new";
+  else if (what === "rensec") secEdit = here;
+  else if (what === "cancel") editing = secEdit = "";
   else if (what === "import") return $("#imp").click();
   else if (what === "export") {
     const a = Object.assign(document.createElement("a"), {
-      href: URL.createObjectURL(new Blob([JSON.stringify(mine, null, 2)], { type: "application/json" })),
+      href: URL.createObjectURL(new Blob([JSON.stringify({ sections, cards: mine }, null, 2)], { type: "application/json" })),
       download: "code-templater-private.json",
     });
     a.click();
@@ -324,43 +374,57 @@ function act(what, id) {
     if (!m || !confirm(`Delete "${m.title}"?`)) return;
     mine = mine.filter((x) => x !== m);
     return commit();
+  } else if (what === "delsec") {
+    const n = mine.filter((m) => m.section === here).length;
+    if (!confirm(`Delete the section "${here}"${n ? ` and its ${n} ${n === 1 ? "card" : "cards"}` : ""}?`)) return;
+    mine = mine.filter((m) => m.section !== here);
+    sections = sections.filter((s) => s !== here);
+    return commit("");
   }
   route();
 }
 
 main.addEventListener("submit", (e) => {
   e.preventDefault();
-  const f = e.target, id = f.dataset.id;
-  const item = { id: id || newId(), title: f.elements.title.value.trim(), code: f.elements.code.value.replace(/^\n+|\s+$/g, ""), note: f.elements.note.value.trim() };
+  const f = e.target, id = f.dataset.id, field = (n) => f.elements[n].value.trim();
+  if (f.dataset.kind === "section") { // a new section, or the new name of this one
+    const name = field("name");
+    if (!slug(name)) return toast("Use letters or numbers in the name");
+    if (sections.some((s) => slug(s) === slug(name) && s !== id)) return toast("There is already a section with that name");
+    if (!id) sections.push(name);
+    else {
+      sections[sections.indexOf(id)] = name;
+      mine.forEach((m) => { if (m.section === id) m.section = name; });
+    }
+    editing = secEdit = "";
+    return commit(name);
+  }
+  const item = { id: id || newId(), title: field("title"), code: f.elements.code.value.replace(/^\n+|\s+$/g, ""), note: field("note"), section: f.elements.section.value };
   if (!item.title || !item.code) return toast("Add a title and some text");
   const at = mine.findIndex((m) => m.id === id);
   if (at < 0) mine.push(item); else mine[at] = item;
-  editing = "";
-  commit();
+  editing = secEdit = "";
+  commit(item.section);
 });
 
-// Import adds the cards of a file made by Export; a card with the same id is replaced.
+// Import adds the sections and cards of a file made by Export; a card with the same id is replaced.
 main.addEventListener("change", async (e) => {
   if (e.target.id !== "imp" || !e.target.files[0]) return;
-  let list = [];
-  try { list = valid(JSON.parse(await e.target.files[0].text())); } catch (err) { /* not JSON */ }
-  if (!list.length) return toast("Not a file made by Export");
-  for (const m of list) {
-    const at = mine.findIndex((x) => x.id === m.id);
-    if (at < 0) mine.push(m); else mine[at] = m;
-  }
-  toast(`Imported ${list.length} ${list.length === 1 ? "card" : "cards"}`);
+  let n = -1;
+  try { n = absorb(JSON.parse(await e.target.files[0].text())); } catch (err) { /* not JSON */ }
+  if (n < 0) return toast("Not a file made by Export");
+  toast(`Imported ${n} ${n === 1 ? "card" : "cards"}`);
   commit();
 });
 
 document.addEventListener("keydown", (e) => {
-  const typing = /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") || (e.key === "/" && !typing)) {
     e.preventDefault();
     q.focus();
     q.select();
   } else if (e.key === "Escape" && document.activeElement.closest("form.edit")) {
-    editing = "";
+    editing = secEdit = "";
     route();
   } else if (e.key === "Escape" && (typing || location.hash.startsWith("#/search"))) {
     q.value = "";

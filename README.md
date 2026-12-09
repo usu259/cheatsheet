@@ -22,9 +22,10 @@ Then open <http://localhost:8765>. After the first visit it also works with the 
 
 For what is only yours (your cluster login, your folders): **Private** group at the top, then **My cards**.
 
-- **New card** takes a title, the text or code, and an optional note. They look and copy like the other cards, and search (`Ctrl K`) finds them too.
+- **Sections** are yours to make: **New section** (for example "Cluster access" or "Servers"), as many as you like. Each one has **New card**, **Rename section** and **Delete section** (which also deletes its cards).
+- **New card** takes a title, the text or code, and an optional note; the **Section** menu in the form moves a card to another section. They look and copy like the other cards, and search (`Ctrl K`) finds them too, also by the name of the section.
 - They are saved in this browser's `localStorage`: on this device only, never in the repository and never on GitHub. Each person who opens the site has their own.
-- They do not follow you to another computer and are lost if you clear the site's data. **Export** downloads them as a `.json` file; **Import** adds the cards of such a file (a card with the same id is replaced).
+- They do not follow you to another computer and are lost if you clear the site's data. **Export** downloads sections and cards as a `.json` file; **Import** adds those of such a file (a card with the same id is replaced). Files from the first version, a plain list of cards, still work: the cards go to a section called "General".
 - Anyone who can open your browser profile can read them. Keep passwords out: use an SSH key or a password manager.
 
 ## Add a card

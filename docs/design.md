@@ -117,13 +117,16 @@ Added after approval, at your request: PowerShell, and the libraries that appear
 
 Extended on 2026-12-08 from the master's course code: gaps filled in the existing libraries, and new ones for algorithms, SciPy, SymPy, MATLAB, Plotly, Hugging Face, NLP, W&B, images, RDKit, R (seven) and databases (SQL, MongoDB, Neo4j). In all 36 libraries and 931 cards. Because of that the top bar now shows the groups and the libraries of one group at a time. **(my call)**
 
+Added on 2026-12-09 from an HPC cheatsheet: the generic cluster commands became six cards (mirror a folder to a cluster with `rsync --delete`, download results without the big files, run every config of a folder or just one, jobs since a date, the errors of a failed task) and a few notes on existing cards (`scp`, `module load`, `sbatch`, `srun`, Python 3.9 annotations). The parts with personal logins and paths went to private cards instead. In all 937 cards.
+
 Initial verbs (closed list, one per card): create, load, inspect, select, filter, sort, count, clean, transform, aggregate, combine, plot, train, evaluate, find, run, configure, save.
 
 ### Private cards
 
 Added on 2026-12-09, at your request: a place for what is personal (the login to the school cluster, your own paths) that must never reach GitHub. You chose own cards, written in the app, over fill-in values for the `{{placeholders}}`.
 
-- A **Private** group at the end of the top bar, with one page, **My cards**. A card has a title, text or code, and an optional note; it looks and copies like any other card, and search finds it. **(my call)** for the details below.
+- A **Private** group at the end of the top bar, with one library, **My cards**. A card has a title, text or code, and an optional note; it looks and copies like any other card, and search finds it. **(my call)** for the details below.
+- **Sections** (added the same day, at your request) work like the stages of a library: the rail lists the sections you made, the page shows one of them. You create, rename and delete them yourself, as many as you want; deleting one deletes its cards after a confirmation. A card form has a **Section** menu to move it. Cards saved before sections existed go to a section called "General". The address is `#/private/<section>`.
 - Stored in the browser's `localStorage` (key `codeTemplater.private`): no server and nothing in the repository, so each person has their own and it works offline. It stays on one device, so **Export** (a `.json` file) and **Import** (adds the cards, replaces those with the same id) are the backup and the way to another computer.
 - No password field and a visible warning: anyone who can open the browser profile can read it, so use an SSH key or a password manager. If you ever want to keep passwords here, the next step is encryption with a passphrase.
 - `localStorage` is shared by every page under the same origin, so another site of yours at `usu259.github.io` could read these cards. Not a problem today.
@@ -146,4 +149,4 @@ Parser details, cache strategy, exact measurements, minor shortcuts, the order o
 - All content files load with no cards reported.
 - In the browser: library → stage navigation, search by verb and by text, copy, `Ctrl K`/`Esc`, dark theme, 560 px and full width.
 - Offline: reload the page with the server stopped and find everything again.
-- Private cards: add, edit and delete; they survive a reload, are found by search and copy correctly; Export then Import restores them with no duplicates; HTML typed in a card stays text; nothing appears in `git status`.
+- Private cards: create, rename and delete sections; add, edit, move and delete cards; they survive a reload, are found by search and copy correctly; Export then Import restores them with no duplicates; HTML typed in a card stays text; nothing appears in `git status`.

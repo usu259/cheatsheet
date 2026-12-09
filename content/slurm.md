@@ -60,13 +60,32 @@ sbatch {{job.sbatch}}
 sbatch --time={{01:00:00}} {{job.sbatch}}        # overrides the script
 sbatch {{job.sbatch}} {{arg1}}                   # in the script: "$1"
 ```
+Paths in the script count from the folder you run `sbatch` in.
+
+### Run every config of a folder, a few at a time
+verb: loop
+search: array, sbatch, configs, limit, N at a time
+```
+N=$(ls {{configs/run}}/*.yaml | wc -l); sbatch --array=0-$((N-1))%{{5}} {{slurm/array.sbatch}} {{configs/run}}
+```
+`%5` keeps at most 5 running together, for example to stay within the GPUs your QoS allows.
+
+### Run only one config of the folder
+verb: run
+search: array, single index, rerun, retry
+```
+sbatch --array={{3}} {{slurm/array.sbatch}} {{configs/run}}
+```
+The index follows the alphabetical order of `ls`, starting from 0: handy to rerun just the task that failed.
 
 ### Open an interactive session on a node
 verb: run
-search: srun, pty, interactive, debug
+search: srun, pty, interactive, debug, gpu, partition, qos
 ```
 srun --pty --time={{01:00:00}} --cpus-per-task={{4}} --mem={{8G}} --gres=gpu:{{1}} bash
+srun --partition={{partition}} --qos={{qos}} --pty --gres=gpu:{{1}} bash     # if the cluster asks for them
 ```
+Do measurements and tests here, not on the login node: numbers measured there can be wrong. Inside, `nvidia-smi` shows the GPU and `exit` frees it.
 
 ### Start a job only after another one
 verb: run
@@ -92,6 +111,23 @@ search: tail, output, log
 ```
 tail -f logs/{{train_12345}}.out
 ```
+
+### See all my jobs since a date
+verb: inspect
+search: sacct, history, finished, since
+```
+sacct -u $USER -S {{2026-01-01}} --format=JobID,JobName,State,Elapsed
+```
+Unlike `squeue`, it also lists the jobs that have finished.
+
+### Read the errors of a failed task
+verb: check
+search: stderr, err, array task, failed, logs
+```
+cat logs/{{name}}_{{12345}}_{{3}}.err
+tail -n 50 logs/{{name}}_{{12345}}_{{3}}.out
+```
+Needs `#SBATCH --error=logs/%x_%A_%a.err` in the script; without it the errors go to the `.out` file. If the job dies in a second and leaves nothing, the `logs` folder did not exist when you ran `sbatch`.
 
 ### See how many resources a finished job used
 verb: evaluate

@@ -305,13 +305,14 @@ Never use a mutable default (`[]`, `{}`): use `None` and create it inside the fu
 
 ### Declare the argument types
 verb: define
-search: type hints, annotations
+search: type hints, annotations, __future__, python 3.9
 ```
 from pathlib import Path
 
 def {{load}}(path: str | Path, n: int = 10) -> list[float]:
     ...
 ```
+On Python 3.9 (common on clusters) `str | Path` and `X | None` fail unless the first line of the file is `from __future__ import annotations`. From 3.10 on they work as they are.
 
 ### Return several values
 verb: define
