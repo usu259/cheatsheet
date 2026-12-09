@@ -18,9 +18,18 @@ Then open <http://localhost:8765>. After the first visit it also works with the 
 - **Click the code**: copies it. To copy only a part, select it.
 - The highlighted parts are the ones to replace with your own names.
 
+## Your private cards
+
+For what is only yours (your cluster login, your folders): **Private** group at the top, then **My cards**.
+
+- **New card** takes a title, the text or code, and an optional note. They look and copy like the other cards, and search (`Ctrl K`) finds them too.
+- They are saved in this browser's `localStorage`: on this device only, never in the repository and never on GitHub. Each person who opens the site has their own.
+- They do not follow you to another computer and are lost if you clear the site's data. **Export** downloads them as a `.json` file; **Import** adds the cards of such a file (a card with the same id is replaced).
+- Anyone who can open your browser profile can read them. Keep passwords out: use an SSH key or a password manager.
+
 ## Add a card
 
-Open the library's file in `content/` and add:
+This is for the shared cards, which everyone sees. Open the library's file in `content/` and add:
 
 ````
 ### Title that states the purpose

@@ -18,7 +18,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--ui); }
 a { color: inherit; }
-button, input { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 h1, h2, h3, p { margin: 0; }
@@ -70,6 +70,22 @@ mark { background: var(--mark-bg); color: var(--mark-ink); border-radius: 2px; p
 .pane h1 span { color: var(--c); font-weight: 600; }
 .grid { columns: 330px 3; column-gap: 12px; }
 .next { display: inline-block; margin-top: 8px; color: var(--muted); }
+
+/* private cards: your own logins and paths, kept only in this browser */
+.lead { max-width: 72ch; margin-bottom: 12px; color: var(--muted); font-size: 14px; }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.btn { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 3px 12px; font-size: 14px; }
+.btn:hover { border-color: var(--ink); }
+.btn.primary { background: var(--c); border-color: var(--c); color: var(--on-c); font-weight: 600; }
+.btn:disabled { opacity: .45; cursor: default; border-color: var(--line); }
+.card .actions { display: flex; gap: 6px; padding: 8px 11px 9px; }
+.card .actions .btn { padding: 0 10px; font-size: 13px; }
+form.edit { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 5px; margin: 0 0 12px; padding: 10px 11px; display: grid; gap: 8px; break-inside: avoid; }
+form.edit label { display: grid; gap: 3px; font-size: 13px; font-weight: 600; color: var(--muted); }
+form.edit small { font-weight: 400; }
+form.edit input, form.edit textarea { width: 100%; border: 1px solid var(--line); border-radius: 5px; background: var(--code-bg); color: var(--ink); padding: 6px 8px; font-weight: 400; }
+form.edit textarea { font: 13.5px/1.5 var(--mono); resize: vertical; }
+form.edit .actions { display: flex; gap: 6px; }
 
 /* search: verbs, library filter, results by library */
 .verbs { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 14px 0; }

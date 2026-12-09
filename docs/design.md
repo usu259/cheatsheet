@@ -17,7 +17,7 @@ A page to keep beside the editor while you work, with ready-made snippets organi
 
 ## What it is not (for now)
 
-- No editor inside the app, no accounts, sync or favourites.
+- No editor for the shared cards, no accounts, sync or favourites. The one thing you can write inside the app is your own private cards (see "Private cards").
 - No "review" mode or quizzes.
 - No fields to fill in to rewrite the snippets: only highlighted placeholders.
 - Not complete documentation: a few cards per stage, the ones you really need.
@@ -119,6 +119,16 @@ Extended on 2026-12-08 from the master's course code: gaps filled in the existin
 
 Initial verbs (closed list, one per card): create, load, inspect, select, filter, sort, count, clean, transform, aggregate, combine, plot, train, evaluate, find, run, configure, save.
 
+### Private cards
+
+Added on 2026-12-09, at your request: a place for what is personal (the login to the school cluster, your own paths) that must never reach GitHub. You chose own cards, written in the app, over fill-in values for the `{{placeholders}}`.
+
+- A **Private** group at the end of the top bar, with one page, **My cards**. A card has a title, text or code, and an optional note; it looks and copies like any other card, and search finds it. **(my call)** for the details below.
+- Stored in the browser's `localStorage` (key `codeTemplater.private`): no server and nothing in the repository, so each person has their own and it works offline. It stays on one device, so **Export** (a `.json` file) and **Import** (adds the cards, replaces those with the same id) are the backup and the way to another computer.
+- No password field and a visible warning: anyone who can open the browser profile can read it, so use an SSH key or a password manager. If you ever want to keep passwords here, the next step is encryption with a passphrase.
+- `localStorage` is shared by every page under the same origin, so another site of yours at `usu259.github.io` could read these cards. Not a problem today.
+- Tried and dropped: a `private.md` outside the repository (GitHub Pages cannot serve it, so it would only work locally).
+
 ### Technical
 
 - Static files only, no framework and no build step: `index.html`, `style.css`, `app.js`, `sw.js`, `manifest.webmanifest`, `content/*.md`. **(my call)**
@@ -136,3 +146,4 @@ Parser details, cache strategy, exact measurements, minor shortcuts, the order o
 - All content files load with no cards reported.
 - In the browser: library → stage navigation, search by verb and by text, copy, `Ctrl K`/`Esc`, dark theme, 560 px and full width.
 - Offline: reload the page with the server stopped and find everything again.
+- Private cards: add, edit and delete; they survive a reload, are found by search and copy correctly; Export then Import restores them with no duplicates; HTML typed in a card stays text; nothing appears in `git status`.
