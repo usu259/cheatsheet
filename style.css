@@ -37,6 +37,13 @@ kbd { font: 12px var(--mono); border: 1px solid var(--line); border-radius: 4px;
 .groups button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
 .lib { text-decoration: none; border: 1px solid var(--line); border-bottom: 3px solid var(--c); border-radius: 5px; padding: 2px 8px; font-size: 14px; font-weight: 600; background: var(--surface); white-space: nowrap; }
 .lib[aria-current=page] { background: var(--c); border-color: var(--c); color: var(--on-c); }
+/* a subsection (Plotting) opens a third row with its libraries; "add" makes a new private topic */
+.members .sub, .members .add { border: 1px solid var(--line); border-radius: 5px; background: var(--bg); padding: 1px 8px 3px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.members .sub::after { content: " ▸"; color: var(--muted); }
+.members .sub[aria-expanded=true] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.members .sub[aria-expanded=true]::after { content: " ▾"; color: inherit; }
+.members .add { border-style: dashed; color: var(--muted); }
+.members.under { padding-left: 10px; border-left: 3px solid var(--line); }
 
 /* card */
 .card { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 5px; margin: 0 0 12px; break-inside: avoid; overflow: hidden; }
@@ -84,7 +91,9 @@ form.edit { background: var(--surface); border: 1px solid var(--line); border-le
 form.edit label { display: grid; gap: 3px; font-size: 13px; font-weight: 600; color: var(--muted); }
 form.edit small { font-weight: 400; }
 .rail .btn { margin: 12px 10px 0 0; }
-form.edit.sec { max-width: 420px; }
+.tools .far { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+form.edit.name { max-width: 420px; }
+form.edit .hint { font-size: 13px; color: var(--muted); }
 form.edit input, form.edit textarea, form.edit select { width: 100%; border: 1px solid var(--line); border-radius: 5px; background: var(--code-bg); color: var(--ink); padding: 6px 8px; font-weight: 400; }
 form.edit textarea { font: 13.5px/1.5 var(--mono); resize: vertical; }
 form.edit .actions { display: flex; gap: 6px; }
@@ -105,6 +114,8 @@ form.edit .actions { display: flex; gap: 6px; }
 /* index: every library with its stages */
 .index { padding: 16px 14px 40px; display: grid; gap: 18px; }
 .index h2 { font-size: 14px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+.index .subhead { font-size: 13px; font-weight: 600; color: var(--muted); margin: 12px 0 6px; }
+.index.flush { padding: 0; }
 .index .group { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
 .index .entry { background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: 5px; padding: 9px 11px; }
 .index .entry h3 { font-size: 16px; margin-bottom: 4px; }

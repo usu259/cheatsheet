@@ -12,7 +12,7 @@ Then open <http://localhost:8765>. After the first visit it also works with the 
 
 ## Use it
 
-- **Groups and libraries at the top**: pick a group, then a library; pick the stage on the left.
+- **Groups and libraries at the top**: pick a group, then a library; pick the stage on the left. A button with a `▸` (Plotting, Machine Learning, Files & images) opens one more row with its libraries.
 - **Search box** (`Ctrl K` or `/`): type what you want to do, or the name of a function. `Esc` takes you back where you were.
 - **Verbs**: the same purpose across every library.
 - **Click the code**: copies it. To copy only a part, select it.
@@ -20,12 +20,13 @@ Then open <http://localhost:8765>. After the first visit it also works with the 
 
 ## Your private cards
 
-For what is only yours (your cluster login, your folders): **Private** group at the top, then **My cards**.
+For what is only yours (your cluster login, your folders): the **Private** group at the top.
 
-- **Sections** are yours to make: **New section** (for example "Cluster access" or "Servers"), as many as you like. Each one has **New card**, **Rename section** and **Delete section** (which also deletes its cards).
-- **New card** takes a title, the text or code, and an optional note; the **Section** menu in the form moves a card to another section. They look and copy like the other cards, and search (`Ctrl K`) finds them too, also by the name of the section.
+- A **topic** is your own library (for example "HPC" or "Servers"): **+ New topic** adds it to the bar, next to the others. Each topic page has **Rename topic** and **Delete topic**.
+- Inside a topic, **sections** are the stages on the left: **New section**, as many as you like, each with **Rename section** and **Delete section** (which also deletes its cards).
+- **New card** takes a title, the text or code, and an optional note; the **Section** menu in the form moves a card to another section or topic. They look and copy like the other cards, and search (`Ctrl K`) finds them too, also by the name of the topic or section.
 - They are saved in this browser's `localStorage`: on this device only, never in the repository and never on GitHub. Each person who opens the site has their own.
-- They do not follow you to another computer and are lost if you clear the site's data. **Export** downloads sections and cards as a `.json` file; **Import** adds those of such a file (a card with the same id is replaced). Files from the first version, a plain list of cards, still work: the cards go to a section called "General".
+- They do not follow you to another computer and are lost if you clear the site's data. **Export** downloads topics and cards as a `.json` file; **Import** adds those of such a file (a card with the same id is replaced). Files from earlier versions still work: their cards go to a topic called "My cards", which you can rename.
 - Anyone who can open your browser profile can read them. Keep passwords out: use an SSH key or a password manager.
 
 ## Add a card
@@ -52,7 +53,9 @@ Reload the page: if a card has a problem (missing code, unknown verb) the app re
 ## Add a library
 
 1. Create `content/name.md`.
-2. Add a line to `content/index.json`: `id` (the file name), `name`, `group`, and the colour as hue `h` (0–360) and chroma `k` (0.05–0.17). If comments in that language do not start with `#`, add `cm` (for example `"--|#"` for SQL).
+2. Add a line to `content/index.json`: `id` (the file name), `name`, `group`, and the colour as hue `h` (0–360) and chroma `k` (0.05–0.17). To put it in a subsection of the group, add `sub` (for example `"sub": "Plotting"`). If comments in that language do not start with `#`, add `cm` (for example `"--|#"` for SQL).
+
+The order of the lines is the order in the bar. A new group or subsection appears as soon as a line names it; a group with a single library opens it directly.
 
 ## Put it online
 

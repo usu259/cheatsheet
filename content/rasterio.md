@@ -158,6 +158,21 @@ red, nir = b[{{2}}], b[{{3}}]
 ndvi = (nir - red) / (nir + red)
 ```
 
+### Compute statistics of a raster inside each polygon
+verb: aggregate
+search: zonal statistics, mask, per polygon
+```
+import numpy as np
+import rasterio
+from rasterio.mask import mask
+
+with rasterio.open({{"image.tif"}}) as src:
+    for geom in {{gdf}}.to_crs(src.crs).geometry:
+        a, _ = mask(src, [geom], crop=True, filled=False)
+        print(np.ma.mean(a), np.ma.max(a))
+```
+`filled=False` gives a masked array, so pixels outside the polygon and nodata are ignored.
+
 ### Reproject or compress from the command line
 verb: run
 search: gdalwarp, gdal_translate, compress

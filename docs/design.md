@@ -52,6 +52,8 @@ A page to keep beside the editor while you work, with ready-made snippets organi
 
 At the top, always: the search box and the libraries, each with its own colour. The colour follows every card of that library, wherever it appears.
 
+The libraries sit in groups, and one group shows at a time (since 2026-12-10, in your order): **Python** (Basic syntax, Algorithms, NumPy, pandas, SciPy, SymPy, RDKit, then the subsections Plotting, Machine Learning and Files & images, which open a row of their own), **Geocomputation**, **R**, **MATLAB** (a group of one, which opens directly), **Databases**, **System**, **Private**. Files & images stayed under Python instead of being merged with Geocomputation, because h5py and image handling are not geographic. **(my call)**
+
 **Library (A).** On the left the rail of stages in working order, with the number of cards; on the right the cards of the chosen stage. One stage at a time.
 
 ```
@@ -119,14 +121,18 @@ Extended on 2026-12-08 from the master's course code: gaps filled in the existin
 
 Added on 2026-12-09 from an HPC cheatsheet: the generic cluster commands became six cards (mirror a folder to a cluster with `rsync --delete`, download results without the big files, run every config of a folder or just one, jobs since a date, the errors of a failed task) and a few notes on existing cards (`scp`, `module load`, `sbatch`, `srun`, Python 3.9 annotations). The parts with personal logins and paths went to private cards instead. In all 937 cards.
 
+Added on 2026-12-10 with the Geocomputation group: GDAL, xarray (with rioxarray), Shapely, pyproj, PDAL, laspy, Folium and STAC, beside rasterio and GeoPandas, plus a card for statistics inside polygons. In all 44 libraries and 1021 cards.
+
 Initial verbs (closed list, one per card): create, load, inspect, select, filter, sort, count, clean, transform, aggregate, combine, plot, train, evaluate, find, run, configure, save.
 
 ### Private cards
 
 Added on 2026-12-09, at your request: a place for what is personal (the login to the school cluster, your own paths) that must never reach GitHub. You chose own cards, written in the app, over fill-in values for the `{{placeholders}}`.
 
-- A **Private** group at the end of the top bar, with one library, **My cards**. A card has a title, text or code, and an optional note; it looks and copies like any other card, and search finds it. **(my call)** for the details below.
-- **Sections** (added the same day, at your request) work like the stages of a library: the rail lists the sections you made, the page shows one of them. You create, rename and delete them yourself, as many as you want; deleting one deletes its cards after a confirmation. A card form has a **Section** menu to move it. Cards saved before sections existed go to a section called "General". The address is `#/private/<section>`.
+- A **Private** group at the end of the top bar. A card has a title, text or code, and an optional note; it looks and copies like any other card, and search finds it. **(my call)** for the details below.
+- **Topics** (since 2026-12-10, your choice) are libraries you make: each is an entry in the bar, like NumPy under Python, and **+ New topic** adds one. The first versions had a single "My cards" page with sections inside; that was not what you meant.
+- **Sections** work like the stages of a library: the rail lists those of the topic, the page shows one of them. A topic always has at least one ("General" when new). You create, rename and delete topics and sections yourself; deleting one deletes its cards after a confirmation. A card form has a **Section** menu, which also moves a card to another topic. The address is `#/private/<topic>/<section>`; `#/private` lists the topics and holds Export and Import.
+- Data saved by the earlier versions goes to a topic called "My cards". Importing a file that has the same card ids moves those cards, and a topic left empty by the move is removed.
 - Stored in the browser's `localStorage` (key `codeTemplater.private`): no server and nothing in the repository, so each person has their own and it works offline. It stays on one device, so **Export** (a `.json` file) and **Import** (adds the cards, replaces those with the same id) are the backup and the way to another computer.
 - No password field and a visible warning: anyone who can open the browser profile can read it, so use an SSH key or a password manager. If you ever want to keep passwords here, the next step is encryption with a passphrase.
 - `localStorage` is shared by every page under the same origin, so another site of yours at `usu259.github.io` could read these cards. Not a problem today.
@@ -134,7 +140,7 @@ Added on 2026-12-09, at your request: a place for what is personal (the login to
 
 ### Technical
 
-- Static files only, no framework and no build step: `index.html`, `style.css`, `app.js`, `sw.js`, `manifest.webmanifest`, `content/*.md`. **(my call)**
+- Static files only, no framework and no build step: `index.html`, `style.css`, `app.js`, `private.js` (the private topics), `sw.js`, `manifest.webmanifest`, `content/*.md`. **(my call)**
 - Offline: a service worker caches the app and the content; when there is a network it fetches the new version.
 - Installable as a desktop app from the browser (its own window).
 - Locally you try it with `python -m http.server` (offline needs `http://`, not a file opened with a double click).
@@ -149,4 +155,4 @@ Parser details, cache strategy, exact measurements, minor shortcuts, the order o
 - All content files load with no cards reported.
 - In the browser: library → stage navigation, search by verb and by text, copy, `Ctrl K`/`Esc`, dark theme, 560 px and full width.
 - Offline: reload the page with the server stopped and find everything again.
-- Private cards: create, rename and delete sections; add, edit, move and delete cards; they survive a reload, are found by search and copy correctly; Export then Import restores them with no duplicates; HTML typed in a card stays text; nothing appears in `git status`.
+- Private cards: create, rename and delete topics and sections; add, edit, move and delete cards; data from the earlier formats still loads; they survive a reload, are found by search and copy correctly; Export then Import restores them with no duplicates; HTML typed in a card stays text; nothing appears in `git status`.

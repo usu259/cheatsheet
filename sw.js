@@ -1,6 +1,6 @@
 // Offline: with a network it always fetches the new version and stores it; without one it uses the stored copy.
 const CACHE = "cheatsheet-v1";
-const SHELL = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest",
+const SHELL = ["./", "index.html", "style.css", "app.js", "private.js", "manifest.webmanifest",
   "icon.svg", "icon-192.png", "icon-512.png", "content/index.json"];
 
 self.addEventListener("install", (e) => e.waitUntil((async () => {

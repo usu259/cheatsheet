@@ -26,7 +26,8 @@ const inline = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
 
 let LIBS = [], CARDS = [];
 const byId = {}, lastStage = {}, PROBLEMS = [];
-let backTo = "", only = "", navGroup = "", navLib = "";
+let backTo = "", only = "", navGroup = "", navSub = "", navLib = "";
+const OWN = "Private"; // the group of your own topics (private.js): in the bar even when it is empty
 
 // What the search looks at: the title, then verb and keywords, then the code.
 const indexCard = (c, lib) => {
@@ -36,66 +37,6 @@ const indexCard = (c, lib) => {
     code: norm([codeText(c.code), c.note, c.title, c.keys].join(" ")),
   };
 };
-
-/* ---------- private cards ---------- */
-
-// Your own cards (logins, paths) live only in this browser's localStorage: they are never in the repository.
-// They are grouped in sections, which you create yourself.
-const STORE = "codeTemplater.private";
-const PRIVATE = { id: "private", name: "My cards", group: "Private", h: 112, k: 0.12, stages: [], cards: [] };
-const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-let sections = [], mine = []; // the names of the sections, and the cards, each with its section
-let editing = "", secEdit = ""; // what the open form is for: a card (its id, or "new") or a section (its name, or "new")
-
-// A section is found by the slug of its name, because the address uses the slug.
-const secOf = (name) => {
-  name = String(name || "").trim() || "General";
-  return sections.find((s) => slug(s) === slug(name)) || (sections.push(name), name);
-};
-
-// Reads sections and cards from the storage or from an imported file (the older format, a plain list of cards, works too).
-// Returns the number of cards read, or -1 when it is not such a file.
-function absorb(raw) {
-  const cards = Array.isArray(raw) ? raw : raw && raw.cards, names = raw && raw.sections;
-  if (!Array.isArray(cards) && !Array.isArray(names)) return -1;
-  for (const n of Array.isArray(names) ? names : []) if (typeof n === "string" && slug(n)) secOf(n);
-  let count = 0;
-  for (const m of Array.isArray(cards) ? cards : []) {
-    if (!m || typeof m.title !== "string" || typeof m.code !== "string" || !m.title.trim() || !m.code.trim()) continue;
-    const c = {
-      id: String(m.id || newId()), title: m.title.trim(), code: m.code, note: typeof m.note === "string" ? m.note.trim() : "",
-      section: secOf(typeof m.section === "string" && slug(m.section) ? m.section : "General"),
-    };
-    const at = mine.findIndex((x) => x.id === c.id);
-    if (at < 0) mine.push(c); else mine[at] = c;
-    count++;
-  }
-  return count;
-}
-try { absorb(JSON.parse(localStorage[STORE] || "[]")); } catch (e) { /* unreadable: start empty */ }
-
-// The private cards join the others, so search and copy work on them too.
-function refreshPrivate() {
-  PRIVATE.stages = [...sections];
-  PRIVATE.cards = mine.map((m) => {
-    const c = { lib: PRIVATE.id, stage: m.section, title: m.title, verb: "", keys: "", code: m.code, note: m.note };
-    indexCard(c, PRIVATE);
-    return c;
-  });
-  CARDS = LIBS.flatMap((l) => l.cards);
-  CARDS.forEach((c, i) => (c.i = i));
-}
-
-// Saves, then shows the section `to`; without it, the page that is open stays.
-function commit(to) {
-  try { localStorage[STORE] = JSON.stringify({ sections, cards: mine }); } catch (e) { toast("The browser could not store it"); }
-  refreshPrivate();
-  if (to !== undefined) {
-    lastStage[PRIVATE.id] = to;
-    history.replaceState(null, "", "#/private" + (to ? "/" + slug(to) : ""));
-  }
-  route();
-}
 
 /* ---------- content ---------- */
 
@@ -148,9 +89,7 @@ async function load() {
     l.stages = [...new Set(l.cards.map((c) => c.stage))];
     if (!l.cards.length) PROBLEMS.push({ lib: l.id, msg: `${l.name}: no cards in content/${l.id}.md` });
   });
-  LIBS.push(PRIVATE);
-  byId[PRIVATE.id] = PRIVATE;
-  refreshPrivate();
+  refreshPrivate(); // adds your own topics (private.js)
   route();
 }
 
@@ -160,23 +99,39 @@ const card = (c, where, tools = "") => `<article class="card hue" style="${hue(b
 <h3>${where && c.stage ? `<a class="where" href="#/${c.lib}/${slug(c.stage)}">${esc(c.stage)}</a>` : ""}${esc(c.title)}</h3>
 <pre tabindex="0" data-i="${c.i}" title="Click to copy">${codeHTML(c.code, byId[c.lib].cm)}</pre>${c.note ? `<p class="note">${inline(c.note)}</p>` : ""}${tools}</article>`;
 
+// A library with its stages: on the home page, and for your topics on the Private page.
+const entry = (l) => `<div class="entry hue" style="${hue(l)}">
+<h3><a href="#/${l.id}">${esc(l.name)}</a><small>${l.cards.length}</small></h3>
+<ul>${l.stages.map((s) => `<li><a href="#/${l.id}/${slug(s)}">${esc(s)}</a></li>`).join("")}</ul></div>`;
+
 const problems = (list) => (list.length
   ? `<div class="problems"><strong>${list.length} ${list.length === 1 ? "card to fix" : "cards to fix"}</strong><ul>${list.map((p) => `<li>${esc(p.msg)}</li>`).join("")}</ul></div>`
   : "");
 
-// The top bar shows the groups and, below, the libraries of one group.
-function nav(group) {
+const groups = () => [...new Set([...LIBS.map((l) => l.group), OWN])];
+const subsOf = (list) => [...new Set(list.map((l) => l.sub).filter(Boolean))];
+
+// The top bar: the groups; under them the libraries and subsections of one group; under a subsection, its libraries.
+function nav(group, sub = "") {
   navGroup = group;
-  $("#libs").innerHTML = `<div class="groups">${[...new Set(LIBS.map((l) => l.group))].map((g) =>
+  navSub = sub;
+  const members = LIBS.filter((l) => l.group === group);
+  const link = (l) => `<a class="lib hue" style="${hue(l)}" href="#/${l.id}"${l.id === navLib ? ' aria-current="page"' : ""}>${esc(l.name)}</a>`;
+  $("#libs").innerHTML = `<div class="groups">${groups().map((g) =>
     `<button type="button" data-group="${esc(g)}" aria-pressed="${g === group}">${esc(g)}</button>`).join("")}</div>
-<div class="members">${LIBS.filter((l) => l.group === group).map((l) =>
-    `<a class="lib hue" style="${hue(l)}" href="#/${l.id}"${l.id === navLib ? ' aria-current="page"' : ""}>${esc(l.name)}</a>`).join("")}</div>`;
+<div class="members">${members.filter((l) => !l.sub).map(link).join("")}${subsOf(members).map((s) =>
+    `<button type="button" class="sub" data-sub="${esc(s)}" aria-expanded="${s === sub}">${esc(s)}</button>`).join("")}${
+    group === OWN ? '<button type="button" class="add" data-new>+ New topic</button>' : ""}</div>
+${sub ? `<div class="members under">${members.filter((l) => l.sub === sub).map(link).join("")}</div>` : ""}`;
 }
 
-function mark(libId) {
+// Opens the bar on the library being shown; on a page without one, on `group` or where it already was.
+function mark(libId, group) {
   navLib = libId;
-  const group = libId ? byId[libId].group : navGroup || (LIBS[0] && LIBS[0].group);
-  nav(group);
+  const l = byId[libId];
+  if (l) nav(l.group, l.sub);
+  else if (group) nav(group);
+  else nav(navGroup || (LIBS[0] && LIBS[0].group), navSub);
 }
 
 function viewLib(lib, stageSlug) {
@@ -228,12 +183,13 @@ function viewSearch(query) {
     `<a href="#/search/${v}" aria-current="${norm(query.trim()) === v}">${cap(v)}</a>`).join("")}</nav>`;
 
   if (!query.trim()) {
-    const groups = [...new Set(LIBS.map((l) => l.group))];
-    main.innerHTML = verbs + `<div class="index">${groups.map((g) => `<section><h2>${esc(g)}</h2><div class="group">${
-      LIBS.filter((l) => l.group === g).map((l) => `<div class="entry hue" style="${hue(l)}">
-<h3><a href="#/${l.id}">${esc(l.name)}</a><small>${l.cards.length}</small></h3>
-<ul>${l.stages.map((s) => `<li><a href="#/${l.id}/${slug(s)}">${esc(s)}</a></li>`).join("")}</ul></div>`).join("")}</div></section>`).join("")}</div>`
-      + problems(PROBLEMS);
+    const shelf = (list) => (list.length ? `<div class="group">${list.map(entry).join("")}</div>` : "");
+    main.innerHTML = verbs + `<div class="index">${groups().map((g) => {
+      const members = LIBS.filter((l) => l.group === g);
+      return `<section><h2>${esc(g)}</h2>${shelf(members.filter((l) => !l.sub))}${subsOf(members).map((s) =>
+        `<p class="subhead">${esc(s)}</p>${shelf(members.filter((l) => l.sub === s))}`).join("")}${
+        members.length ? "" : '<p class="lead"><a href="#/private">Your own topics (logins, paths, notes) stay in this browser. Make the first one.</a></p>'}</section>`;
+    }).join("")}</div>` + problems(PROBLEMS);
     return;
   }
 
@@ -252,56 +208,13 @@ function viewSearch(query) {
   if (current) current.scrollIntoView({ block: "nearest", inline: "center" });
 }
 
-// Like a library: the rail lists your sections, the page shows the cards of one of them.
-function viewPrivate(stageSlug) {
-  const again = !!main.querySelector(".private"); // redrawing after a change: keep the scroll position
-  const stage = sections.find((s) => slug(s) === stageSlug)
-    || (sections.includes(lastStage[PRIVATE.id]) ? lastStage[PRIVATE.id] : sections[0]) || "";
-  lastStage[PRIVATE.id] = stage;
-  q.value = "";
-  mark(PRIVATE.id);
-  backTo = "#/private/" + slug(stage);
-  document.title = stage ? `${PRIVATE.name}: ${stage}` : PRIVATE.name;
-  const btn = (act, label, cls = "") => `<button class="btn ${cls}" type="button" data-act="${act}">${label}</button>`;
-  const form = (m) => `<form class="edit" data-id="${esc(m.id || "")}">
-<label>Title<input name="title" value="${esc(m.title || "")}" required autocomplete="off" placeholder="What it is for, e.g. Log in to the school cluster"></label>
-<label>Text or code<textarea name="code" rows="4" required spellcheck="false" placeholder="ssh name@cluster.example.edu">${esc(m.code || "")}</textarea></label>
-<label>Note <small>(optional)</small><input name="note" value="${esc(m.note || "")}" autocomplete="off"></label>
-<label>Section<select name="section">${sections.map((s) => `<option${s === (m.section || stage) ? " selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
-<div class="actions"><button class="btn primary" type="submit">Save</button>${btn("cancel", "Cancel")}</div></form>`;
-  const name = secEdit === "new" ? "" : secEdit;
-  const secForm = `<form class="edit sec" data-kind="section" data-id="${esc(name)}">
-<label>Section name<input name="name" value="${esc(name)}" required autocomplete="off" placeholder="e.g. Cluster access"></label>
-<div class="actions"><button class="btn primary" type="submit">Save</button>${btn("cancel", "Cancel")}</div></form>`;
-  const tools = (m) => `<div class="actions" data-id="${esc(m.id)}">${btn("edit", "Edit")}${btn("del", "Delete")}</div>`;
-  const here = mine.map((m, k) => [m, PRIVATE.cards[k]]).filter(([m]) => m.section === stage);
-  const empty = !sections.length
-    ? "No sections yet. A section groups your cards, for example Cluster access or Servers. Start with New section."
-    : !here.length && editing !== "new" ? "This section is empty. Add a card with New card." : "";
-  main.innerHTML = `<div class="libview private hue" style="${hue(PRIVATE)}">
-<nav class="rail" aria-label="Your sections"><ol>${sections.map((s) =>
-    `<li><a href="#/private/${slug(s)}" aria-current="${s === stage}">${esc(s)}<small>${mine.filter((m) => m.section === s).length}</small></a></li>`).join("")}</ol>
-${sections.length ? btn("addsec", "New section") : ""}</nav>
-<div class="pane"><h1><span>${esc(PRIVATE.name)}</span> ${esc(stage)}</h1>
-<p class="lead">Your own cards: logins, folders, anything personal. They are saved only in this browser, on this device, and never go to GitHub. Anyone who can open this browser profile can read them, so keep passwords out (use an SSH key or a password manager). Clearing the site's data deletes them: use Export to keep a copy.</p>
-<div class="tools">${stage ? btn("add", "New card", "primary") + btn("rensec", "Rename section") + btn("delsec", "Delete section") : btn("addsec", "New section", "primary")}
-<button class="btn" type="button" data-act="export"${mine.length || sections.length ? "" : " disabled"}>Export</button>
-${btn("import", "Import")}<input id="imp" type="file" accept=".json,application/json" hidden></div>
-${secEdit ? secForm : ""}
-<div class="grid">${editing === "new" ? form({}) : ""}${here.map(([m, c]) => (m.id === editing ? form(m) : card(c, false, tools(m)))).join("")}</div>
-${empty ? `<p class="empty">${empty}</p>` : ""}</div></div>`;
-  const f = main.querySelector("form.edit");
-  if (f) { f.elements[0].focus(); f.scrollIntoView({ block: "nearest" }); }
-  else if (!again) window.scrollTo(0, 0);
-}
-
 function route() {
   let parts;
   try { parts = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent); }
   catch (e) { parts = [""]; }
+  if (parts[0] === "private") return viewPrivate(parts[1] || "", parts[2] || "");
   const lib = byId[parts[0]];
-  if (lib === PRIVATE) viewPrivate(parts[1] || "");
-  else if (lib) viewLib(lib, parts[1] || "");
+  if (lib) viewLib(lib, parts[1] || "");
   else viewSearch(parts[0] === "search" ? parts.slice(1).join("/") : "");
 }
 
@@ -335,7 +248,7 @@ function setTheme(theme) {
   $("#theme").textContent = theme === "dark" ? "Light theme" : "Dark theme";
 }
 
-window.addEventListener("hashchange", () => { editing = secEdit = ""; route(); });
+window.addEventListener("hashchange", () => { closeForm(); route(); });
 
 q.addEventListener("input", () => {
   const h = "#/search/" + encodeURIComponent(q.value);
@@ -352,71 +265,6 @@ main.addEventListener("click", (e) => {
   if (a) act(a.dataset.act, (a.closest("[data-id]") || a).dataset.id);
 });
 
-// The buttons of the private page.
-function act(what, id) {
-  const here = lastStage[PRIVATE.id]; // the section on the page
-  if (/^(add|edit|addsec|rensec)$/.test(what)) editing = secEdit = ""; // one form at a time
-  if (what === "add") editing = "new";
-  else if (what === "edit") editing = id;
-  else if (what === "addsec") secEdit = "new";
-  else if (what === "rensec") secEdit = here;
-  else if (what === "cancel") editing = secEdit = "";
-  else if (what === "import") return $("#imp").click();
-  else if (what === "export") {
-    const a = Object.assign(document.createElement("a"), {
-      href: URL.createObjectURL(new Blob([JSON.stringify({ sections, cards: mine }, null, 2)], { type: "application/json" })),
-      download: "code-templater-private.json",
-    });
-    a.click();
-    return setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  } else if (what === "del") {
-    const m = mine.find((x) => x.id === id);
-    if (!m || !confirm(`Delete "${m.title}"?`)) return;
-    mine = mine.filter((x) => x !== m);
-    return commit();
-  } else if (what === "delsec") {
-    const n = mine.filter((m) => m.section === here).length;
-    if (!confirm(`Delete the section "${here}"${n ? ` and its ${n} ${n === 1 ? "card" : "cards"}` : ""}?`)) return;
-    mine = mine.filter((m) => m.section !== here);
-    sections = sections.filter((s) => s !== here);
-    return commit("");
-  }
-  route();
-}
-
-main.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const f = e.target, id = f.dataset.id, field = (n) => f.elements[n].value.trim();
-  if (f.dataset.kind === "section") { // a new section, or the new name of this one
-    const name = field("name");
-    if (!slug(name)) return toast("Use letters or numbers in the name");
-    if (sections.some((s) => slug(s) === slug(name) && s !== id)) return toast("There is already a section with that name");
-    if (!id) sections.push(name);
-    else {
-      sections[sections.indexOf(id)] = name;
-      mine.forEach((m) => { if (m.section === id) m.section = name; });
-    }
-    editing = secEdit = "";
-    return commit(name);
-  }
-  const item = { id: id || newId(), title: field("title"), code: f.elements.code.value.replace(/^\n+|\s+$/g, ""), note: field("note"), section: f.elements.section.value };
-  if (!item.title || !item.code) return toast("Add a title and some text");
-  const at = mine.findIndex((m) => m.id === id);
-  if (at < 0) mine.push(item); else mine[at] = item;
-  editing = secEdit = "";
-  commit(item.section);
-});
-
-// Import adds the sections and cards of a file made by Export; a card with the same id is replaced.
-main.addEventListener("change", async (e) => {
-  if (e.target.id !== "imp" || !e.target.files[0]) return;
-  let n = -1;
-  try { n = absorb(JSON.parse(await e.target.files[0].text())); } catch (err) { /* not JSON */ }
-  if (n < 0) return toast("Not a file made by Export");
-  toast(`Imported ${n} ${n === 1 ? "card" : "cards"}`);
-  commit();
-});
-
 document.addEventListener("keydown", (e) => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
   if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") || (e.key === "/" && !typing)) {
@@ -424,7 +272,7 @@ document.addEventListener("keydown", (e) => {
     q.focus();
     q.select();
   } else if (e.key === "Escape" && document.activeElement.closest("form.edit")) {
-    editing = secEdit = "";
+    closeForm();
     route();
   } else if (e.key === "Escape" && (typing || location.hash.startsWith("#/search"))) {
     q.value = "";
@@ -436,10 +284,19 @@ document.addEventListener("keydown", (e) => {
 });
 
 $("#libs").addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-group]");
+  const b = e.target.closest("button");
   if (!b) return;
-  nav(b.dataset.group);
-  $(`#libs [data-group="${CSS.escape(navGroup)}"]`).focus();
+  if (b.hasAttribute("data-new")) return newTopic();
+  const { group, sub } = b.dataset;
+  if (sub) nav(navGroup, navSub === sub ? "" : sub);
+  else {
+    // Private has its own page; a group with a single library opens it.
+    const members = LIBS.filter((l) => l.group === group);
+    if (group === OWN) location.hash = "#/private";
+    else if (members.length === 1) location.hash = "#/" + members[0].id;
+    nav(group);
+  }
+  $(`#libs [data-${sub ? "sub" : "group"}="${CSS.escape(sub || group)}"]`).focus(); // the keyboard stays where it was
 });
 
 $("#theme").addEventListener("click", () => {
