@@ -12,7 +12,7 @@ Then open <http://localhost:8765>. After the first visit it also works with the 
 
 ## Use it
 
-- **Groups and libraries at the top**: pick a group, then a library; pick the stage on the left. A button with a `▸` (Plotting, Machine Learning, Geocomputation, Images & audio) opens one more row with its libraries.
+- **Groups and libraries at the top**: pick a group, then a library; pick the stage on the left. A button with a `▸` (Plotting, Machine Learning, Geocomputation, Earth sciences, Images & audio) opens one more row with its libraries.
 - **Search box** (`Ctrl K` or `/`): type what you want to do, or the name of a function. `Esc` takes you back where you were.
 - **Verbs**: the same purpose across every library.
 - **Click the code**: copies it. To copy only a part, select it.

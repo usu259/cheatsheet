@@ -30,6 +30,9 @@
   { "id": "folium",        "name": "Folium",       "group": "Python", "sub": "Geocomputation", "h": 105, "k": 0.12 },
   { "id": "stac",          "name": "STAC",         "group": "Python", "sub": "Geocomputation", "h": 325, "k": 0.12 },
 
+  { "id": "obspy",         "name": "ObsPy",        "group": "Python", "sub": "Earth sciences", "h": 15,  "k": 0.14 },
+  { "id": "pastas",        "name": "pastas",       "group": "Python", "sub": "Earth sciences", "h": 230, "k": 0.13 },
+
   { "id": "opencv",        "name": "OpenCV",       "group": "Python", "sub": "Images & audio", "h": 320, "k": 0.13 },
   { "id": "pydicom",       "name": "pydicom",      "group": "Python", "sub": "Images & audio", "h": 190, "k": 0.11 },
   { "id": "librosa",       "name": "librosa",      "group": "Python", "sub": "Images & audio", "h": 55,  "k": 0.13 },
