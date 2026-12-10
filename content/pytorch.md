@@ -282,6 +282,26 @@ train_tf = transforms.Compose([
 ```
 Augment only the training set.
 
+### Augment an image together with its mask
+verb: transform
+search: albumentations, segmentation, Compose, ToTensorV2
+```
+# pip install albumentations
+import albumentations as A
+from albumentations.pytorch import ToTensorV2
+tf = A.Compose([
+    A.Resize({{256}}, {{256}}),
+    A.HorizontalFlip(p=0.5),
+    A.RandomRotate90(p=0.5),
+    A.RandomBrightnessContrast(p=0.3),
+    A.Normalize(mean=(0.485, 0.456, 0.406), std=(0.229, 0.224, 0.225)),
+    ToTensorV2(),
+])
+out = tf(image={{image}}, mask={{mask}})
+out["image"], out["mask"]
+```
+The image is a NumPy array (H, W, 3): the mask gets the same flips and rotations, but not the colour changes.
+
 ### Batch sequences of different length
 verb: combine
 search: pad_sequence, collate_fn, padding, variable length
@@ -359,6 +379,21 @@ from torchvision import models
 m = models.resnet18(weights="DEFAULT")
 m.fc = nn.Linear(m.fc.in_features, {{n_classes}})
 ```
+
+### Build a U-Net for segmentation
+verb: define
+search: segmentation_models_pytorch, smp, Unet, DiceLoss, pretrained encoder
+```
+# pip install segmentation-models-pytorch
+import segmentation_models_pytorch as smp
+model = smp.Unet(encoder_name={{"resnet34"}}, encoder_weights="imagenet",
+                 in_channels=3, classes={{1}})
+dice = smp.losses.DiceLoss(mode="binary")
+bce = nn.BCEWithLogitsLoss()
+logits = model({{x}})
+loss = dice(logits, {{y}}) + bce(logits, {{y}})        # y: (B, 1, H, W), float
+```
+Height and width must be multiples of 32.
 
 ### Freeze part of the model
 verb: configure
@@ -602,6 +637,17 @@ with torch.no_grad():
         preds.append(model(x.to(device)).argmax(dim=1).cpu())
         targets.append(y)
 y_pred, y_true = torch.cat(preds).numpy(), torch.cat(targets).numpy()
+```
+
+### Score a segmentation mask
+verb: evaluate
+search: Dice, IoU, Jaccard, segmentation
+```
+pred = torch.sigmoid({{logits}}) > 0.5
+true = {{y}} > 0.5
+inter = (pred & true).sum().item()
+dice = 2 * inter / (pred.sum().item() + true.sum().item() + 1e-8)
+iou = inter / ((pred | true).sum().item() + 1e-8)
 ```
 
 ## Generative models

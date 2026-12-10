@@ -121,7 +121,7 @@ function nav(group, sub = "") {
     `<button type="button" data-group="${esc(g)}" aria-pressed="${g === group}">${esc(g)}</button>`).join("")}</div>
 <div class="members">${members.filter((l) => !l.sub).map(link).join("")}${subsOf(members).map((s) =>
     `<button type="button" class="sub" data-sub="${esc(s)}" aria-expanded="${s === sub}">${esc(s)}</button>`).join("")}${
-    group === OWN ? '<button type="button" class="add" data-new>+ New topic</button>' : ""}</div>
+    group === OWN ? ownTools() : ""}</div>
 ${sub ? `<div class="members under">${members.filter((l) => l.sub === sub).map(link).join("")}</div>` : ""}`;
 }
 
@@ -188,7 +188,8 @@ function viewSearch(query) {
       const members = LIBS.filter((l) => l.group === g);
       return `<section><h2>${esc(g)}</h2>${shelf(members.filter((l) => !l.sub))}${subsOf(members).map((s) =>
         `<p class="subhead">${esc(s)}</p>${shelf(members.filter((l) => l.sub === s))}`).join("")}${
-        members.length ? "" : '<p class="lead"><a href="#/private">Your own topics (logins, paths, notes) stay in this browser. Make the first one.</a></p>'}</section>`;
+        g === OWN ? `<p class="lead">Your own topics: logins, folders, notes. They stay only in this browser and never go to GitHub, so keep passwords out and use Export (under Private, at the top) to keep a copy.</p>${
+          members.length ? "" : '<button type="button" class="btn" data-new>+ New topic</button>'}` : ""}</section>`;
     }).join("")}</div>` + problems(PROBLEMS);
     return;
   }
@@ -259,6 +260,7 @@ q.addEventListener("input", () => {
 main.addEventListener("click", (e) => {
   const pre = e.target.closest("pre[data-i]");
   if (pre && !String(getSelection())) return copy(pre);
+  if (e.target.closest("button[data-new]")) return newTopic();
   const b = e.target.closest("button[data-only]");
   if (b) { only = b.dataset.only; route(); }
   const a = e.target.closest("button[data-act]");
@@ -272,8 +274,7 @@ document.addEventListener("keydown", (e) => {
     q.focus();
     q.select();
   } else if (e.key === "Escape" && document.activeElement.closest("form.edit")) {
-    closeForm();
-    route();
+    cancelForm();
   } else if (e.key === "Escape" && (typing || location.hash.startsWith("#/search"))) {
     q.value = "";
     q.blur();
@@ -287,13 +288,15 @@ $("#libs").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   if (b.hasAttribute("data-new")) return newTopic();
+  if (b.dataset.act) return act(b.dataset.act); // Export, Import, Cancel (private.js)
   const { group, sub } = b.dataset;
+  if (!group && !sub) return; // Add, in the name box: its form does it
+  addingTopic = false;
   if (sub) nav(navGroup, navSub === sub ? "" : sub);
   else {
-    // Private has its own page; a group with a single library opens it.
+    // a group with a single library opens it
     const members = LIBS.filter((l) => l.group === group);
-    if (group === OWN) location.hash = "#/private";
-    else if (members.length === 1) location.hash = "#/" + members[0].id;
+    if (members.length === 1) location.hash = "#/" + members[0].id;
     nav(group);
   }
   $(`#libs [data-${sub ? "sub" : "group"}="${CSS.escape(sub || group)}"]`).focus(); // the keyboard stays where it was

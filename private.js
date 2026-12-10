@@ -5,7 +5,8 @@
 const STORE = "codeTemplater.private";
 const OWN_HUE = { h: 112, k: 0.12 };
 let topics = [], mine = [];      // topics: { name, sections: [names] }; mine: the cards, each with its topic and section
-let editing = "", naming = null; // the open form: a card (its id, or "new") or a name ({ kind: "topic" | "section", old })
+let editing = "", naming = null; // the open form in the page: a card (its id, or "new") or a name ({ kind, old }; old is "" for a new section)
+let addingTopic = false;         // the name box of a new topic, at the end of the Private row in the top bar
 let at = { topic: null, section: "" }; // what is on the page
 let shown = "";                  // the address last drawn
 
@@ -18,28 +19,24 @@ const cardsWord = (n) => `${n} ${n === 1 ? "card" : "cards"}`;
 const topicOf = (name) => topics.find((t) => same(t.name, name)) || topics[topics.push({ name: name.trim(), sections: [] }) - 1];
 const sectionOf = (topic, name) => topic.sections.find((s) => same(s, name)) || (topic.sections.push(name.trim()), name.trim());
 
-// Reads topics and cards from the storage or from an imported file. The two older formats
-// (a plain list of cards, and sections without a topic) go to a topic called "My cards".
-// A card with a known id is replaced. Returns the number of cards read, or -1 when it is not such a file.
+// Reads topics and cards from the storage or from a file made by Export: { topics: [{ name, sections }], cards }.
+// A card with a known id is replaced; a topic that this leaves empty is removed.
+// Returns the number of cards read, or -1 when it is not such a file.
 function absorb(raw) {
-  const list = (x) => (Array.isArray(x) ? x : []);
-  const cards = Array.isArray(raw) ? raw : raw && raw.cards;
-  const named = raw && raw.topics, loose = raw && raw.sections;
-  if (![cards, named, loose].some((x) => Array.isArray(x))) return -1;
-  for (const t of list(named)) {
+  if (!raw || !Array.isArray(raw.topics) || !Array.isArray(raw.cards)) return -1;
+  for (const t of raw.topics) {
     if (!t || !isName(t.name)) continue;
     const topic = topicOf(t.name);
-    list(t.sections).filter(isName).forEach((s) => sectionOf(topic, s));
+    (Array.isArray(t.sections) ? t.sections : []).filter(isName).forEach((s) => sectionOf(topic, s));
   }
-  list(loose).filter(isName).forEach((s) => sectionOf(topicOf("My cards"), s));
   const left = new Set(); // topics that a replaced card moved out of
   let count = 0;
-  for (const m of list(cards)) {
-    if (!m || typeof m.title !== "string" || typeof m.code !== "string" || !m.title.trim() || !m.code.trim()) continue;
-    const topic = topicOf(isName(m.topic) ? m.topic : "My cards");
+  for (const m of raw.cards) {
+    if (!m || ![m.title, m.code].every((x) => typeof x === "string" && x.trim()) || !isName(m.topic) || !isName(m.section)) continue;
+    const topic = topicOf(m.topic);
     const c = {
       id: String(m.id || newId()), title: m.title.trim(), code: m.code, note: typeof m.note === "string" ? m.note.trim() : "",
-      topic: topic.name, section: sectionOf(topic, isName(m.section) ? m.section : "General"),
+      topic: topic.name, section: sectionOf(topic, m.section),
     };
     const k = mine.findIndex((x) => x.id === c.id);
     if (k < 0) mine.push(c);
@@ -50,10 +47,9 @@ function absorb(raw) {
     count++;
   }
   topics = topics.filter((t) => !left.has(t.name) || mine.some((m) => m.topic === t.name));
-  topics.forEach((t) => t.sections.length || t.sections.push("General")); // a topic always has a section
   return count;
 }
-try { absorb(JSON.parse(localStorage[STORE] || "[]")); } catch (e) { /* unreadable: start empty */ }
+try { absorb(JSON.parse(localStorage[STORE] || "null")); } catch (e) { /* unreadable: start empty */ }
 
 // Each topic becomes a library of the group "Private", so the top bar, search and copy work on it too.
 function refreshPrivate() {
@@ -73,7 +69,7 @@ function refreshPrivate() {
   CARDS.forEach((c, i) => (c.i = i));
 }
 
-const address = (topic, section) => "#/private" + (topic ? "/" + slug(topic) + (section ? "/" + slug(section) : "") : "");
+const address = (topic, section) => "#/private/" + slug(topic) + (section ? "/" + slug(section) : "");
 
 // Saves, redraws and, if given, goes to the address `to`.
 function commit(to) {
@@ -88,17 +84,28 @@ function commit(to) {
 const btn = (what, label, cls = "") => `<button class="btn ${cls}" type="button" data-act="${what}">${label}</button>`;
 const formEnd = () => `<div class="actions"><button class="btn primary" type="submit">Save</button>${btn("cancel", "Cancel")}</div>`;
 
-function nameForm() {
-  if (!naming) return "";
+// The box that names a new topic (top bar) or a new section (rail): Enter adds it, Esc closes it.
+const nameBox = (kind, hint, cancel = true) => `<form class="edit inline" data-kind="${kind}">
+<input name="name" required autocomplete="off" aria-label="Name of the new ${kind}" placeholder="${hint}">
+<button type="submit" class="tool">Add</button>${cancel ? '<button type="button" class="tool" data-act="cancel">Cancel</button>' : ""}</form>`;
+
+// The end of the Private row in the top bar (drawn by nav in app.js): a new topic, and the backup.
+const ownTools = () => (addingTopic ? nameBox("topic", "Topic name, e.g. HPC") : '<button type="button" class="add" data-new>+ New topic</button>')
+  + `<span class="backup"><button type="button" class="tool" data-act="export"${topics.length ? "" : " disabled"}>Export</button>`
+  + '<button type="button" class="tool" data-act="import">Import</button></span>';
+
+// Renaming the topic or the section on the page.
+function renameForm() {
+  if (!naming || !naming.old) return "";
   const { kind, old } = naming;
   return `<form class="edit name" data-kind="${kind}">
-<label>${cap(kind)} name<input name="name" value="${esc(old)}" required autocomplete="off" placeholder="${kind === "topic" ? "e.g. HPC, Servers, Thesis" : "e.g. Cluster access"}"></label>
+<label>${cap(kind)} name<input name="name" value="${esc(old)}" required autocomplete="off"></label>
 ${formEnd()}</form>`;
 }
 
 function cardForm(m) {
-  const places = topics.map((t, i) => `<optgroup label="${esc(t.name)}">${t.sections.map((s, j) =>
-    `<option value="${i}:${j}"${t === at.topic && s === (m.section || at.section) ? " selected" : ""}>${esc(s)}</option>`).join("")}</optgroup>`).join("");
+  const places = topics.map((t, i) => (t.sections.length ? `<optgroup label="${esc(t.name)}">${t.sections.map((s, j) =>
+    `<option value="${i}:${j}"${t === at.topic && s === (m.section || at.section) ? " selected" : ""}>${esc(s)}</option>`).join("")}</optgroup>` : "")).join("");
   return `<form class="edit" data-id="${esc(m.id || "")}">
 <label>Title<input name="title" value="${esc(m.title || "")}" required autocomplete="off" placeholder="What it is for, e.g. Log in to the school cluster"></label>
 <label>Text or code<textarea name="code" rows="4" required spellcheck="false" placeholder="ssh name@cluster.example.edu">${esc(m.code || "")}</textarea></label>
@@ -108,50 +115,47 @@ function cardForm(m) {
 ${formEnd()}</form>`;
 }
 
-// The Private page itself: your topics, and the backup.
-const overviewPage = () => `<div class="private hue" style="${hue(OWN_HUE)}"><div class="pane">
-<h1><span>Private</span></h1>
-<p class="lead">Your own topics: logins, folders, anything personal. They are saved only in this browser, on this device, and never go to GitHub. Anyone who can open this browser profile can read them, so keep passwords out (use an SSH key or a password manager). Clearing the site's data deletes them: use Export to keep a copy.</p>
-<div class="tools">${btn("addtopic", "New topic", "primary")}<button class="btn" type="button" data-act="export"${topics.length ? "" : " disabled"}>Export</button>
-${btn("import", "Import")}<input id="imp" type="file" accept=".json,application/json" hidden></div>
-${nameForm()}
-${topics.length
-    ? `<div class="index flush"><div class="group">${LIBS.filter((l) => l.own).map(entry).join("")}</div></div>`
-    : '<p class="empty">No topics yet. A topic is a tab of your own, like HPC or Servers, with its own sections and cards. Start with New topic.</p>'}</div></div>`;
-
 // One topic, laid out like a library: the rail of its sections and the cards of one of them.
+// A new topic has no sections yet: the rail asks for the first one.
 function topicPage(lib, topic, section) {
+  const first = !topic.sections.length;
   const here = lib.cards.filter((c) => c.stage === section);
   const tools = (m) => `<div class="actions" data-id="${esc(m.id)}">${btn("edit", "Edit")}${btn("del", "Delete")}</div>`;
+  const newSection = first || (naming && naming.kind === "section" && !naming.old);
   return `<div class="libview private hue" style="${hue(lib)}">
 <nav class="rail" aria-label="${esc(topic.name)} sections"><ol>${topic.sections.map((s) =>
     `<li><a href="${address(topic.name, s)}" aria-current="${s === section}">${esc(s)}<small>${lib.cards.filter((c) => c.stage === s).length}</small></a></li>`).join("")}</ol>
-${btn("addsection", "New section")}</nav>
+${newSection ? nameBox("section", first ? "First section" : "Section name", !first) : btn("addsection", "New section")}</nav>
 <div class="pane"><h1><span>${esc(topic.name)}</span> ${esc(section)}</h1>
-<div class="tools">${btn("add", "New card", "primary")}${btn("rensection", "Rename section")}${topic.sections.length > 1 ? btn("delsection", "Delete section") : ""}
+<div class="tools">${first ? "" : btn("add", "New card", "primary") + btn("rensection", "Rename section") + btn("delsection", "Delete section")}
 <span class="far">${btn("rentopic", "Rename topic")}${btn("deltopic", "Delete topic")}</span></div>
-${nameForm()}
+${renameForm()}
 <div class="grid">${editing === "new" ? cardForm({}) : ""}${here.map((c) => (c.mine.id === editing ? cardForm(c.mine) : card(c, false, tools(c.mine)))).join("")}</div>
-${here.length || editing === "new" ? "" : '<p class="empty">This section is empty. Add a card with New card.</p>'}</div></div>`;
+${first
+    ? '<p class="empty">Name the first section on the left, for example Cluster access. Your topics are saved only in this browser and never go to GitHub: keep passwords out, and use Export at the top to keep a copy.</p>'
+    : here.length || editing === "new" ? "" : '<p class="empty">This section is empty. Add a card with New card.</p>'}</div></div>`;
 }
 
 function viewPrivate(topicSlug, sectionSlug) {
-  const topic = topics.find((t) => slug(t.name) === topicSlug) || null;
-  const lib = topic && byId["private/" + slug(topic.name)];
-  let section = "";
-  if (topic) {
-    section = topic.sections.find((s) => slug(s) === sectionSlug)
-      || (topic.sections.includes(lastStage[lib.id]) ? lastStage[lib.id] : topic.sections[0]);
-    lastStage[lib.id] = section;
+  const topic = topics.find((t) => slug(t.name) === topicSlug);
+  if (!topic) { // #/private alone, or a topic that is gone: the home page, with your topics in the bar
+    navGroup = OWN;
+    navSub = "";
+    shown = "";
+    return viewSearch("");
   }
+  const lib = byId["private/" + slug(topic.name)];
+  const section = topic.sections.find((s) => slug(s) === sectionSlug)
+    || (topic.sections.includes(lastStage[lib.id]) ? lastStage[lib.id] : topic.sections[0]) || "";
+  lastStage[lib.id] = section;
   at = { topic, section };
   q.value = "";
-  mark(topic ? lib.id : "", OWN);
-  backTo = address(topic && topic.name, section);
-  document.title = topic ? `${topic.name}: ${section}` : OWN;
+  mark(lib.id);
+  backTo = address(topic.name, section);
+  document.title = section ? `${topic.name}: ${section}` : topic.name;
   const again = shown === backTo && !!main.querySelector(".private"); // redrawn after a change: keep the scroll position
   shown = backTo;
-  main.innerHTML = topic ? topicPage(lib, topic, section) : overviewPage();
+  main.innerHTML = topicPage(lib, topic, section);
   const f = main.querySelector("form.edit");
   if (f) { f.elements[0].focus(); f.scrollIntoView({ block: "nearest" }); }
   else if (!again) window.scrollTo(0, 0);
@@ -159,14 +163,24 @@ function viewPrivate(topicSlug, sectionSlug) {
 
 /* ---------- actions ---------- */
 
-const closeForm = () => { editing = ""; naming = null; };
+const closeForm = () => { editing = ""; naming = null; addingTopic = false; };
 
-// "+ New topic" in the top bar: opens the form on the Private page.
-function newTopic() {
-  if (location.hash !== "#/private") history.pushState(null, "", "#/private");
+// Esc or Cancel. The box in the top bar closes without redrawing the page under it.
+function cancelForm() {
+  const bar = addingTopic;
   closeForm();
-  naming = { kind: "topic", old: "" };
-  route();
+  if (bar && !location.hash.startsWith("#/private/")) nav(navGroup, navSub);
+  else route();
+  if (bar) $("#libs [data-new]").focus();
+}
+
+// "+ New topic": the name box takes its place in the top bar.
+function newTopic() {
+  closeForm();
+  addingTopic = true;
+  if (location.hash.startsWith("#/private/")) route(); // closes a form open on the page
+  else nav(OWN);
+  $("#libs form input").focus();
 }
 
 function download() {
@@ -178,17 +192,16 @@ function download() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-// The buttons of the private pages.
+// The buttons of the private pages, and Export and Import in the top bar.
 function act(what, id) {
   const { topic, section } = at;
-  if (/^(add|edit|addtopic|rentopic|addsection|rensection)$/.test(what)) closeForm(); // one form at a time
+  if (/^(add|edit|rentopic|addsection|rensection)$/.test(what)) closeForm(); // one form at a time
   if (what === "add") editing = "new";
   else if (what === "edit") editing = id;
-  else if (what === "addtopic") naming = { kind: "topic", old: "" };
   else if (what === "rentopic") naming = { kind: "topic", old: topic.name };
   else if (what === "addsection") naming = { kind: "section", old: "" };
   else if (what === "rensection") naming = { kind: "section", old: section };
-  else if (what === "cancel") closeForm();
+  else if (what === "cancel") return cancelForm();
   else if (what === "import") return $("#imp").click();
   else if (what === "export") return download();
   else if (what === "del") {
@@ -207,20 +220,22 @@ function act(what, id) {
     if (!confirm(`Delete the topic "${topic.name}"${gone.length ? ` and its ${cardsWord(gone.length)}` : ""}?`)) return;
     mine = mine.filter((m) => !gone.includes(m));
     topics = topics.filter((t) => t !== topic);
-    return commit("#/private");
+    navGroup = OWN;
+    navSub = "";
+    return commit("#/");
   }
   route();
 }
 
-// A new topic or section, or the new name of this one.
-function saveName(name) {
-  const { kind, old } = naming, { topic } = at;
+// A new topic or section, or the new name of the one on the page.
+function saveName(kind, name) {
+  const old = naming && naming.kind === kind ? naming.old : "", { topic } = at;
   if (!isName(name)) return toast("Use letters or numbers in the name");
   const taken = kind === "topic" ? topics.map((t) => t.name) : topic.sections;
   if (taken.some((x) => x !== old && same(x, name))) return toast(`There is already a ${kind} with that name`);
-  naming = null;
+  closeForm();
   if (kind === "topic") {
-    if (!old) topics.push({ name, sections: ["General"] });
+    if (!old) topics.push({ name, sections: [] });
     else {
       mine.forEach((m) => { if (m.topic === old) m.topic = name; });
       topic.name = name;
@@ -235,10 +250,13 @@ function saveName(name) {
   commit(address(topic.name, name));
 }
 
-main.addEventListener("submit", (e) => {
+// The forms are in the page and in the top bar.
+document.addEventListener("submit", (e) => {
+  const f = e.target;
+  if (!f.matches("form.edit")) return;
   e.preventDefault();
-  const f = e.target, field = (n) => f.elements[n].value.trim();
-  if (f.dataset.kind) return saveName(field("name"));
+  const field = (n) => f.elements[n].value.trim();
+  if (f.dataset.kind) return saveName(f.dataset.kind, field("name"));
   const [t, s] = field("place").split(":").map(Number);
   const item = {
     id: f.dataset.id || newId(), title: field("title"), code: f.elements.code.value.replace(/^\n+|\s+$/g, ""), note: field("note"),
@@ -252,10 +270,12 @@ main.addEventListener("submit", (e) => {
 });
 
 // Import adds the topics and cards of a file made by Export.
-main.addEventListener("change", async (e) => {
-  if (e.target.id !== "imp" || !e.target.files[0]) return;
+$("#imp").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  e.target.value = ""; // the same file can be chosen again
+  if (!file) return;
   let n = -1;
-  try { n = absorb(JSON.parse(await e.target.files[0].text())); } catch (err) { /* not JSON */ }
+  try { n = absorb(JSON.parse(await file.text())); } catch (err) { /* not JSON */ }
   if (n < 0) return toast("Not a file made by Export");
   toast(`Imported ${cardsWord(n)}`);
   commit();

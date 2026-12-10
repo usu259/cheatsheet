@@ -44,6 +44,11 @@ kbd { font: 12px var(--mono); border: 1px solid var(--line); border-radius: 4px;
 .members .sub[aria-expanded=true]::after { content: " ▾"; color: inherit; }
 .members .add { border-style: dashed; color: var(--muted); }
 .members.under { padding-left: 10px; border-left: 3px solid var(--line); }
+/* the Private row ends with the backup; a small text button */
+.members .backup { margin-left: auto; display: flex; gap: 2px; }
+.tool { border: 0; background: none; padding: 1px 5px; font-size: 13px; color: var(--muted); text-decoration: underline; }
+.tool:hover { color: var(--ink); }
+.tool:disabled { opacity: .45; cursor: default; text-decoration: none; }
 
 /* card */
 .card { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 5px; margin: 0 0 12px; break-inside: avoid; overflow: hidden; }
@@ -97,6 +102,11 @@ form.edit .hint { font-size: 13px; color: var(--muted); }
 form.edit input, form.edit textarea, form.edit select { width: 100%; border: 1px solid var(--line); border-radius: 5px; background: var(--code-bg); color: var(--ink); padding: 6px 8px; font-weight: 400; }
 form.edit textarea { font: 13.5px/1.5 var(--mono); resize: vertical; }
 form.edit .actions { display: flex; gap: 6px; }
+/* the name box of a new topic (top bar) or section (rail): Enter adds it */
+form.edit.inline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; border: 0; background: none; }
+form.edit.inline input { width: 15em; max-width: 100%; border-color: var(--ink); background: var(--surface); padding: 1px 8px; font-size: 14px; }
+.rail form.edit.inline { margin: 12px 10px 0 0; }
+.rail form.edit.inline input { width: 100%; padding: 4px 8px; }
 
 /* search: verbs, library filter, results by library */
 .verbs { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 14px 0; }
@@ -115,7 +125,6 @@ form.edit .actions { display: flex; gap: 6px; }
 .index { padding: 16px 14px 40px; display: grid; gap: 18px; }
 .index h2 { font-size: 14px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
 .index .subhead { font-size: 13px; font-weight: 600; color: var(--muted); margin: 12px 0 6px; }
-.index.flush { padding: 0; }
 .index .group { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
 .index .entry { background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: 5px; padding: 9px 11px; }
 .index .entry h3 { font-size: 16px; margin-bottom: 4px; }

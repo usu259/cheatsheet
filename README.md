@@ -12,7 +12,7 @@ Then open <http://localhost:8765>. After the first visit it also works with the 
 
 ## Use it
 
-- **Groups and libraries at the top**: pick a group, then a library; pick the stage on the left. A button with a `▸` (Plotting, Machine Learning, Files & images) opens one more row with its libraries.
+- **Groups and libraries at the top**: pick a group, then a library; pick the stage on the left. A button with a `▸` (Plotting, Machine Learning, Geocomputation, Images & audio) opens one more row with its libraries.
 - **Search box** (`Ctrl K` or `/`): type what you want to do, or the name of a function. `Esc` takes you back where you were.
 - **Verbs**: the same purpose across every library.
 - **Click the code**: copies it. To copy only a part, select it.
@@ -22,11 +22,11 @@ Then open <http://localhost:8765>. After the first visit it also works with the 
 
 For what is only yours (your cluster login, your folders): the **Private** group at the top.
 
-- A **topic** is your own library (for example "HPC" or "Servers"): **+ New topic** adds it to the bar, next to the others. Each topic page has **Rename topic** and **Delete topic**.
-- Inside a topic, **sections** are the stages on the left: **New section**, as many as you like, each with **Rename section** and **Delete section** (which also deletes its cards).
+- A **topic** is your own library (for example "HPC" or "Servers"), next to the others in the bar. **+ New topic** turns into a box right there: type the name and press Enter (Esc cancels). Each topic page has **Rename topic** and **Delete topic**.
+- Inside a topic, **sections** are the stages on the left. A new topic asks for the name of its first section; **New section** adds more, as many as you like, each with **Rename section** and **Delete section** (which also deletes its cards).
 - **New card** takes a title, the text or code, and an optional note; the **Section** menu in the form moves a card to another section or topic. They look and copy like the other cards, and search (`Ctrl K`) finds them too, also by the name of the topic or section.
 - They are saved in this browser's `localStorage`: on this device only, never in the repository and never on GitHub. Each person who opens the site has their own.
-- They do not follow you to another computer and are lost if you clear the site's data. **Export** downloads topics and cards as a `.json` file; **Import** adds those of such a file (a card with the same id is replaced). Files from earlier versions still work: their cards go to a topic called "My cards", which you can rename.
+- They do not follow you to another computer and are lost if you clear the site's data. **Export** and **Import**, at the end of the Private row in the bar: Export downloads topics and cards as a `.json` file, Import adds those of such a file (a card with the same id is replaced). Files and data saved before 2026-12-10, when topics did not exist yet, are not read.
 - Anyone who can open your browser profile can read them. Keep passwords out: use an SSH key or a password manager.
 
 ## Add a card
