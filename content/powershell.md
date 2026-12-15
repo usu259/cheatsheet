@@ -289,10 +289,11 @@ Get-ChildItem Env:
 ## Python and servers
 
 ### Open a repository in VS Code
-verb: 
+verb: run
+search: vscode, editor
 ```
 code {{folder}}
-
+code .    # the current folder
 ```
 
 ### Create and activate a virtual environment
