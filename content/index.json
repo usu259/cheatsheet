@@ -8,7 +8,6 @@
   { "id": "sympy",         "name": "SymPy",        "group": "Python", "h": 165, "k": 0.10 },
   { "id": "rdkit",         "name": "RDKit",        "group": "Python", "h": 220, "k": 0.11 },
 
-  ,
   { "id": "seaborn",       "name": "seaborn",      "group": "Python", "sub": "Advanced Plotting", "h": 95,  "k": 0.12 },
   { "id": "plotly",        "name": "Plotly",       "group": "Python", "sub": "Advanced Plotting", "h": 270, "k": 0.12 },
 
@@ -29,7 +28,7 @@
   { "id": "laspy",         "name": "laspy",        "group": "Python", "sub": "Geocomputation", "h": 20,  "k": 0.13 },
   { "id": "folium",        "name": "Folium",       "group": "Python", "sub": "Geocomputation", "h": 105, "k": 0.12 },
   { "id": "stac",          "name": "STAC",         "group": "Python", "sub": "Geocomputation", "h": 325, "k": 0.12 },
-  { "id": "h5py",          "name": "h5py",         "group": "Python", "sub": "Geocomputation ", h": 125, "k": 0.12 },
+  { "id": "h5py",          "name": "h5py",         "group": "Python", "sub": "Geocomputation", "h": 125, "k": 0.12 },
   { "id": "obspy",         "name": "ObsPy",        "group": "Python", "sub": "Geocomputation", "h": 15,  "k": 0.14 },
   { "id": "pastas",        "name": "pastas",       "group": "Python", "sub": "Geocomputation", "h": 230, "k": 0.13 },
 
