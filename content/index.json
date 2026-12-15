@@ -3,7 +3,7 @@
   { "id": "algorithms",    "name": "Algorithms",   "group": "Python", "h": 275, "k": 0.10 },
   { "id": "numpy",         "name": "NumPy",        "group": "Python", "h": 215, "k": 0.11 },
   { "id": "pandas",        "name": "pandas",       "group": "Python", "h": 295, "k": 0.15 },
-  { "id": "matplotlib",    "name": "Matplotlib",   "group": "Python", "h": 60,  "k": 0.13 }
+  { "id": "matplotlib",    "name": "Matplotlib",   "group": "Python", "h": 60,  "k": 0.13 },
   { "id": "scipy",         "name": "SciPy",        "group": "Python", "h": 235, "k": 0.14 },
   { "id": "sympy",         "name": "SymPy",        "group": "Python", "h": 165, "k": 0.10 },
   { "id": "rdkit",         "name": "RDKit",        "group": "Python", "h": 220, "k": 0.11 },
