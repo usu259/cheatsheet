@@ -288,6 +288,13 @@ Get-ChildItem Env:
 
 ## Python and servers
 
+### Open a repository in VS Code
+verb: 
+```
+code {{folder}}
+
+```
+
 ### Create and activate a virtual environment
 verb: configure
 search: venv, Activate.ps1, pip
