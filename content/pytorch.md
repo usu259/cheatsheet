@@ -16,21 +16,23 @@ torch.zeros_like({{t}})
 
 ### Go between NumPy and PyTorch
 verb: transform
-search: from_numpy, numpy, item, detach, cpu
+search: from_numpy, numpy, item, tolist, detach, cpu, take values out
 ```
-{{t}} = torch.from_numpy({{a}})            # shares memory with a
-{{a}} = {{t}}.detach().cpu().numpy()
-{{t}}.item()                           # one-element tensor to a number
+{{t}} = torch.from_numpy({{a}})        # shares memory with a
+{{a}} = {{t}}.detach().cpu().numpy()   # for plotting or saving
+{{loss}}.item()                        # one number
+{{t}}.tolist()
 ```
 
 ### Change the shape
 verb: transform
-search: view, reshape, permute, unsqueeze, squeeze, flatten
+search: view, reshape, permute, transpose, unsqueeze, squeeze, flatten, dimensions
 ```
 {{t}}.reshape({{b}}, -1)
-{{t}}.permute(0, 3, 1, 2)      # from (N, H, W, C) to (N, C, H, W)
+{{t}}.permute(0, 3, 1, 2)      # (N, H, W, C) to (N, C, H, W)
+{{t}}.transpose(1, 2)          # swaps two dimensions
 {{t}}.unsqueeze(0)             # adds a dimension in front
-{{t}}.squeeze(1)
+{{t}}.squeeze(0)               # removes it
 {{t}}.flatten(1)               # keeps the batch, flattens the rest
 ```
 
@@ -89,26 +91,6 @@ torch.bmm({{A3}}, {{B3}})         # batch of matrices
 torch.einsum("bik,bjk->bij", {{q}}, {{k}})
 ```
 
-### Add, remove and reorder dimensions
-verb: transform
-search: unsqueeze, squeeze, permute, transpose, flatten
-```
-{{x}}.unsqueeze(0)            # add a batch dimension
-{{x}}.squeeze(0)
-{{x}}.permute(0, 2, 3, 1)     # (N, C, H, W) to (N, H, W, C)
-{{x}}.transpose(1, 2)
-{{x}}.flatten(1)              # keep the batch, flatten the rest
-```
-
-### Take values out of a tensor
-verb: select
-search: item, tolist, detach, cpu, numpy
-```
-{{loss}}.item()                      # one number
-{{x}}.tolist()
-{{x}}.detach().cpu().numpy()         # for plotting
-```
-
 ## Device
 
 ### Choose between GPU and CPU
@@ -138,18 +120,6 @@ import random, numpy as np
 random.seed({{0}})
 np.random.seed({{0}})
 torch.manual_seed({{0}})
-```
-
-### Train in mixed precision
-verb: train
-search: amp, autocast, GradScaler, float16
-```
-scaler = torch.amp.GradScaler("cuda")
-with torch.autocast("cuda", dtype=torch.float16):
-    loss = criterion(model(x), y)
-scaler.scale(loss).backward()
-scaler.step(optimizer)
-scaler.update()
 ```
 
 ## Autograd
@@ -363,13 +333,22 @@ nn.Sequential(
 
 ### Choose the loss function
 verb: define
-search: loss, CrossEntropyLoss, BCEWithLogitsLoss, MSELoss
+search: loss, criterion, CrossEntropyLoss, BCEWithLogitsLoss, MSELoss
 ```
 nn.CrossEntropyLoss()        # classes: logits (N, C), long labels (N,)
 nn.BCEWithLogitsLoss()       # binary or multi-label: float labels
 nn.MSELoss()                 # regression
 ```
 `CrossEntropyLoss` wants logits: no softmax in the last layer.
+
+### Give rare classes more weight
+verb: configure
+search: class imbalance, unbalanced, weight, WeightedRandomSampler, pos_weight
+```
+counts = torch.bincount({{labels}})
+nn.CrossEntropyLoss(weight=(len({{labels}}) / (len(counts) * counts)).to(device))
+```
+For a binary problem: `nn.BCEWithLogitsLoss(pos_weight=negatives / positives)`.
 
 ### Start from a pretrained model
 verb: load
@@ -402,6 +381,17 @@ search: requires_grad, freeze
 for p in {{model.backbone}}.parameters():
     p.requires_grad = False
 ```
+
+### Use a pretrained network to extract features
+verb: compute
+search: embedding, feature extractor, Identity, backbone, resnet
+```
+{{m}}.fc = nn.Identity()         # removes the last layer of a ResNet
+{{m}}.eval()
+with torch.no_grad():
+    features = {{m}}({{images}})      # (N, 512) for resnet18
+```
+Good input for a scikit-learn classifier when there are few images.
 
 ### Count the parameters
 verb: count
@@ -453,16 +443,12 @@ def init_weights(m):
 
 ### Check layer output shapes
 verb: inspect
-search: torchsummary, torchinfo, summary, hook
+search: torchinfo, torchsummary, summary, parameters
 ```
-from torchsummary import summary
-summary({{model}}, input_size=({{1}}, {{28}}, {{28}}), device="cpu")
-
-x = torch.zeros(1, {{1}}, {{28}}, {{28}})
-for layer in {{model.net}}:          # a Sequential
-    x = layer(x)
-    print(layer.__class__.__name__, tuple(x.shape))
+from torchinfo import summary          # pip install torchinfo
+summary({{model}}, input_size=({{1}}, {{3}}, {{224}}, {{224}}))
 ```
+`input_size` includes the batch.
 
 ## Sequences and text
 
@@ -496,8 +482,9 @@ class SeqClassifier(nn.Module):
 verb: define
 search: MultiheadAttention, self-attention, scaled dot product
 ```
+import torch.nn.functional as F
 att = nn.MultiheadAttention({{128}}, num_heads={{4}}, batch_first=True)
-out, weights = att(x, x, x, key_padding_mask={{x_ids}} == 0)
+out, weights = att(x, x, x, key_padding_mask={{ids}} == 0)      # 0 = padding
 
 F.scaled_dot_product_attention({{q}}, {{k}}, {{v}}, is_causal=True)
 ```
@@ -574,6 +561,40 @@ loss.backward()
 torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm={{1.0}})
 optimizer.step()
 ```
+
+### Train in mixed precision
+verb: train
+search: amp, autocast, bfloat16, GradScaler, float16, faster, memory
+```
+optimizer.zero_grad()
+with torch.autocast("cuda", dtype=torch.bfloat16):
+    loss = criterion(model(x), y)
+loss.backward()
+optimizer.step()
+```
+Faster, and about half the memory. GPUs older than 2020 have no `bfloat16`: use `float16` with `torch.amp.GradScaler`.
+
+### Train with a larger batch than fits in memory
+verb: train
+search: gradient accumulation, out of memory, effective batch
+```
+for i, (x, y) in enumerate({{loader}}):
+    loss = criterion(model(x.to(device)), y.to(device)) / {{4}}
+    loss.backward()                  # gradients add up
+    if (i + 1) % {{4}} == 0:
+        optimizer.step()
+        optimizer.zero_grad()
+```
+Four batches of 8 give the gradient of one batch of 32.
+
+### Make training faster
+verb: configure
+search: torch.compile, speed, matmul precision, num_workers
+```
+torch.set_float32_matmul_precision("high")
+{{model}} = torch.compile({{model}})      # the first batches are slow
+```
+If the GPU usage in `nvidia-smi` keeps dropping, the data is the bottleneck: raise `num_workers`.
 
 ### Stop when validation stops improving
 verb: train
@@ -656,6 +677,7 @@ iou = inter / ((pred | true).sum().item() + 1e-8)
 verb: train
 search: variational autoencoder, reparameterization, KL divergence, ELBO
 ```
+import torch.nn.functional as F
 mu, logvar = {{encoder}}(x).chunk(2, dim=1)
 z = mu + torch.randn_like(mu) * torch.exp(0.5 * logvar)
 x_hat = {{decoder}}(z)                       # sigmoid output, x in [0, 1]

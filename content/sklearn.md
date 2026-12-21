@@ -71,15 +71,12 @@ X_test_s = scaler.transform({{X_test}})
 
 ### Turn categories into numbers
 verb: transform
-search: OneHotEncoder, LabelEncoder, encoding
+search: OneHotEncoder, OrdinalEncoder, encoding, dummy
 ```
-from sklearn.preprocessing import OneHotEncoder, LabelEncoder
+from sklearn.preprocessing import OneHotEncoder
 enc = OneHotEncoder(handle_unknown="ignore", sparse_output=False)
-X_cat = enc.fit_transform({{X}}[[{{"color"}}]])
-
-le = LabelEncoder()
-y_num = le.fit_transform({{y}})
-le.inverse_transform(y_num)
+X_train_c = enc.fit_transform({{X_train}}[[{{"color"}}]])
+X_test_c = enc.transform({{X_test}}[[{{"color"}}]])
 ```
 
 ### Fill missing values
@@ -89,6 +86,7 @@ search: SimpleImputer, nan, median
 from sklearn.impute import SimpleImputer
 imp = SimpleImputer(strategy={{"median"}})
 X_train_i = imp.fit_transform({{X_train}})
+X_test_i = imp.transform({{X_test}})
 ```
 
 ### Treat numeric and categorical columns differently
@@ -217,6 +215,7 @@ LDA gives at most (number of classes - 1) components; NMF needs non-negative dat
 verb: plot
 search: t-SNE, UMAP, embedding, visualisation
 ```
+import matplotlib.pyplot as plt
 from sklearn.manifold import TSNE
 Z = TSNE(n_components=2, perplexity={{30}}, init="pca", random_state=0).fit_transform({{X}})
 
@@ -266,16 +265,15 @@ compute_class_weight("balanced", classes=np.unique({{y}}), y={{y}})
 
 ### Resample the training data
 verb: transform
-search: SMOTE, undersampling, oversampling, imblearn
+search: SMOTE, undersampling, oversampling, RandomUnderSampler, imblearn
 ```
-from imblearn.over_sampling import SMOTE
-from imblearn.under_sampling import RandomUnderSampler
-from imblearn.pipeline import Pipeline
-pipe = Pipeline([("under", RandomUnderSampler(random_state=0)),
-                 ("over", SMOTE(random_state=0)),
-                 ("clf", {{LogisticRegression(max_iter=1000)}})])
-pipe.fit(X_train, y_train)         # resampling happens only during fit
+from imblearn.over_sampling import SMOTE          # pip install imbalanced-learn
+from imblearn.pipeline import make_pipeline
+pipe = make_pipeline(StandardScaler(), SMOTE(random_state=0),
+                     {{LogisticRegression(max_iter=1000)}})
+pipe.fit({{X_train}}, {{y_train}})       # resampling happens only during fit
 ```
+With plenty of data drop rows instead: `imblearn.under_sampling.RandomUnderSampler`.
 
 ### Use a forest that balances by itself
 verb: train
@@ -327,17 +325,17 @@ RandomForestRegressor(n_estimators={{300}}, n_jobs=-1)
 HistGradientBoostingRegressor()
 ```
 
-### Group data without labels
+### Train XGBoost and stop at the right number of trees
 verb: train
-search: KMeans, DBSCAN, clustering
+search: xgboost, gradient boosting, early stopping, LightGBM
 ```
-from sklearn.cluster import KMeans, DBSCAN
-km = KMeans(n_clusters={{5}}, n_init=10, random_state=0)
-labels = km.fit_predict({{X}})
-km.cluster_centers_
-
-DBSCAN(eps={{0.5}}, min_samples={{5}}).fit_predict({{X}})
+from xgboost import XGBClassifier          # pip install xgboost
+model = XGBClassifier(n_estimators=2000, learning_rate={{0.05}}, max_depth={{6}},
+                      early_stopping_rounds={{50}})
+model.fit({{X_train}}, {{y_train}}, eval_set=[({{X_val}}, {{y_val}})], verbose=100)
+model.best_iteration
 ```
+For numbers instead of classes: `XGBRegressor`.
 
 ### See which variables matter most
 verb: inspect
@@ -414,16 +412,27 @@ clf.fit({{X}}, {{Y}})                    # Y: (samples, labels) of 0/1
 
 ## Clusters and distances
 
+### Group data without labels
+verb: train
+search: KMeans, clustering, centres
+```
+from sklearn.cluster import KMeans
+km = KMeans(n_clusters={{5}}, n_init=10, random_state=0)
+labels = km.fit_predict({{X}})
+km.cluster_centers_
+```
+Put the variables on the same scale first.
+
 ### Choose the number of clusters
 verb: evaluate
 search: KMeans, elbow, silhouette, inertia
 ```
-from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
 for k in range(2, {{10}}):
     km = KMeans(n_clusters=k, n_init=10, random_state=0).fit({{X}})
     print(k, km.inertia_, silhouette_score({{X}}, km.labels_))
 ```
+The higher the silhouette, the better separated the clusters.
 
 ### Find clusters of any shape
 verb: train
@@ -518,14 +527,12 @@ base.score(X_test, y_test)
 verb: plot
 search: bias variance, validation curve, learning curve
 ```
-from sklearn.model_selection import validation_curve, LearningCurveDisplay
-rng_vals = {{[1, 3, 5, 10, 20]}}
-tr, va = validation_curve({{model}}, {{X}}, {{y}}, param_name={{"max_depth"}},
-                          param_range=rng_vals, cv=5)
-plt.plot(rng_vals, tr.mean(axis=1), label="train")
-plt.plot(rng_vals, va.mean(axis=1), label="validation")
+from sklearn.model_selection import LearningCurveDisplay, ValidationCurveDisplay
+ValidationCurveDisplay.from_estimator({{model}}, {{X}}, {{y}}, cv=5,
+                                      param_name={{"max_depth"}}, param_range={{[1, 3, 5, 10, 20]}})
 LearningCurveDisplay.from_estimator({{model}}, {{X}}, {{y}}, cv=5)
 ```
+Training score far above validation: it overfits. Both low: it underfits.
 
 ### Cross-validate with several metrics or ordered data
 verb: evaluate
@@ -572,7 +579,26 @@ from sklearn.model_selection import RandomizedSearchCV
 from scipy.stats import loguniform
 search = RandomizedSearchCV({{pipe}}, {{{"model__C"}}: loguniform(1e-3, 1e2)},
                             n_iter={{30}}, cv={{5}}, random_state=0, n_jobs=-1)
+search.fit({{X_train}}, {{y_train}})
+search.best_params_, search.best_score_
 ```
+
+### Let Optuna look for the best values
+verb: find
+search: optuna, bayesian optimisation, study, trial, suggest_float
+```
+import optuna                              # pip install optuna
+def objective(trial):
+    model = {{RandomForestClassifier}}(
+        max_depth=trial.suggest_int("max_depth", 2, 30),
+        max_features=trial.suggest_float("max_features", 0.1, 1.0), random_state=0)
+    return cross_val_score(model, {{X_train}}, {{y_train}}, cv=5, scoring={{"f1_macro"}}).mean()
+
+study = optuna.create_study(direction="maximize")
+study.optimize(objective, n_trials={{50}})
+study.best_params, study.best_value
+```
+Each trial learns from the ones before. For learning rates: `suggest_float("lr", 1e-5, 1e-2, log=True)`.
 
 ### Compare the search results
 verb: inspect

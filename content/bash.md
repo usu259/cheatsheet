@@ -42,7 +42,6 @@ search: du, df, disk space
 ```
 du -sh {{folder}}
 du -sh * | sort -h        # smallest to largest
-df -h                     # free space on the disks
 ```
 
 ### Sync two folders
@@ -292,6 +291,7 @@ verb: run
 search: nohup, background, &, jobs
 ```
 nohup {{python train.py}} > {{log.txt}} 2>&1 &
+tail -f {{log.txt}}       # follow its output
 jobs                   # background jobs of this shell
 fg                     # brings it back to the foreground
 ```

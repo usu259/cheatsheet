@@ -81,6 +81,9 @@ mark { background: var(--mark-bg); color: var(--mark-ink); border-radius: 2px; p
 .pane h1 { font-size: 21px; font-weight: 700; margin-bottom: 12px; }
 .pane h1 span { color: var(--c); font-weight: 600; }
 .grid { columns: 330px 3; column-gap: 12px; }
+.flow { max-width: 920px; }
+.flow h2 { margin: 22px 0 9px; padding-bottom: 4px; border-bottom: 1px solid var(--line); font-size: 17px; }
+.flow section { scroll-margin-top: calc(var(--top) + 4px); }
 .next { display: inline-block; margin-top: 8px; color: var(--muted); }
 
 /* private cards: your own logins and paths, kept only in this browser */

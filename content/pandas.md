@@ -76,8 +76,8 @@ search: head, tail, sample
 verb: inspect
 search: describe, statistics
 ```
-{{df}}.describe()                  # numeric
-{{df}}.describe(include="object")  # text
+{{df}}.describe()                  # numeric columns
+{{df}}.describe(include="all")     # text and dates too
 ```
 
 ### Count the values in a column
@@ -247,13 +247,12 @@ search: astype, to_numeric, category
 
 ### Replace values
 verb: clean
-search: replace, map, clip
+search: replace, clip, missing code, -999
 ```
-{{df}}[{{"col"}}].replace({{{-999}}: pd.NA})
-{{df}}[{{"col"}}].map({{{"s"}}: 1, {{"n"}}: 0})
-{{df}}[{{"col"}}].clip(lower={{0}}, upper={{100}})
+{{df}}[{{"col"}}] = {{df}}[{{"col"}}].replace({{-999}}, np.nan)
+{{df}}[{{"col"}}] = {{df}}[{{"col"}}].replace({{{"Zurigo": "Zurich"}}})
+{{df}}[{{"col"}}] = {{df}}[{{"col"}}].clip(lower={{0}}, upper={{100}})
 ```
-With `map`, values that are not listed become NaN.
 
 ### Change part of a table without warnings
 verb: clean

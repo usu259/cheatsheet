@@ -12,7 +12,8 @@ Then open <http://localhost:8765>. After the first visit it also works with the 
 
 ## Use it
 
-- **Groups and libraries at the top**: pick a group, then a library; pick the stage on the left. A button with a `▸` (Plotting, Machine Learning, Geocomputation, Earth sciences, Images & audio) opens one more row with its libraries.
+- **Groups and libraries at the top**: pick a group, then a library; pick the stage on the left. A button with a `▸` (Advanced Plotting, Machine Learning, Geocomputation, Images & audio) opens one more row with its libraries.
+- **Workflows**, the first group: whole jobs from the data to the prediction (CNN, LSTM, U-Net, tabular data…), with the steps in order on one page. **Copy the whole script** copies them all as one file: then change the highlighted parts, mostly the constants at the top.
 - **Search box** (`Ctrl K` or `/`): type what you want to do, or the name of a function. `Esc` takes you back where you were.
 - **Verbs**: the same purpose across every library.
 - **Click the code**: copies it. To copy only a part, select it.
@@ -53,10 +54,14 @@ Reload the page: if a card has a problem (missing code, unknown verb) the app re
 ## Add a library
 
 1. Create `content/name.md`.
-2. Add a line to `content/index.json`: `id` (the file name), `name`, `group`, and the colour as hue `h` (0–360) and chroma `k` (0.05–0.17). To put it in a subsection of the group, add `sub` (for example `"sub": "Plotting"`). If comments in that language do not start with `#`, add `cm` (for example `"--|#"` for SQL).
+2. Add a line to `content/index.json`: `id` (the file name), `name`, `group`, and the colour as hue `h` (0–360) and chroma `k` (0.05–0.17). To put it in a subsection of the group, add `sub` (for example `"sub": "Machine Learning"`). If comments in that language do not start with `#`, add `cm` (for example `"--|#"` for SQL).
 
 The order of the lines is the order in the bar. A new group or subsection appears as soon as a line names it; a group with a single library opens it directly.
 
+## Add a workflow
+
+It is a library like the others, named `content/wf-name.md`, with `"group": "Workflows", "flow": true` on its line in `content/index.json`. The stages are the steps (`## 1. Set up`), and the code of all the cards, one after the other, must run as a single script.
+
 ## Put it online
 
-It is only static files: copy them as they are to a service such as GitHub Pages. `docs/` and `mockups/` are not needed by the app.
+It is only static files: copy them as they are to a service such as GitHub Pages.

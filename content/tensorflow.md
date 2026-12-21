@@ -116,8 +116,8 @@ vec({{texts}})
 verb: define
 search: Sequential, Dense, Dropout, keras
 ```
-from tensorflow import keras
-from tensorflow.keras import layers
+import keras
+from keras import layers
 
 model = keras.Sequential([
     keras.Input(shape=({{d}},)),
@@ -240,6 +240,7 @@ model.fit(..., callbacks=cb)
 verb: plot
 search: history, loss, val_loss
 ```
+import matplotlib.pyplot as plt
 plt.plot(history.history["loss"], label="train")
 plt.plot(history.history["val_loss"], label="val")
 plt.legend()
@@ -325,14 +326,14 @@ model.load_weights({{"weights.weights.h5"}})
 
 ### Create a distribution and use it
 verb: create
-search: tensorflow_probability, tfp, distributions, log_prob, sample
+search: tensorflow_probability, tfp, distributions, log_prob, prob, cdf, sample
 ```
 import tensorflow_probability as tfp
 tfd = tfp.distributions
 
 d = tfd.Normal(loc={{0.}}, scale={{1.}})
 d.sample({{5}})
-d.log_prob({{x}})
+d.prob({{x}}), d.log_prob({{x}}), d.cdf({{x}})
 d.mean(), d.stddev()
 ```
 
@@ -376,16 +377,6 @@ tfd.Multinomial(total_count={{10.0}}, probs={{[0.2, 0.8]}})
 tfd.Poisson(rate={{3.0}})
 ```
 
-### Query a distribution
-verb: compute
-search: sample, prob, log_prob, mean, variance, cdf
-```
-d.sample({{1000}})
-d.prob({{x}}), d.log_prob({{x}})
-d.mean(), d.stddev(), d.variance()
-d.cdf({{x}})            # not available for every distribution
-```
-
 ### Fit parameters by maximum likelihood
 verb: train
 search: MLE, negative log-likelihood, TransformedVariable
@@ -399,22 +390,6 @@ for step in range({{500}}):
         nll = -tf.reduce_mean(d.log_prob({{data}}))
     grads = tape.gradient(nll, [mu, rho])
     opt.apply_gradients(zip(grads, [mu, rho]))
-```
-
-### Train a network that outputs a distribution
-verb: train
-search: DistributionLambda, negative log likelihood, aleatoric
-```
-def nll(y_true, dist):
-    return -dist.log_prob(y_true)
-
-model = tf_keras.Sequential([
-    tf_keras.layers.Dense(32, activation="relu", input_shape=({{1}},)),
-    tf_keras.layers.Dense(2),
-    tfp.layers.DistributionLambda(
-        lambda t: tfd.Normal(t[..., :1], 1e-3 + tf.math.softplus(t[..., 1:]))),
-])
-model.compile(optimizer=tf_keras.optimizers.Adam({{0.01}}), loss=nll)
 ```
 
 ### Put uncertainty on the weights

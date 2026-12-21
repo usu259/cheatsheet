@@ -57,15 +57,6 @@ ps aux --sort=-%mem | head
 top -u $USER
 ```
 
-### Stop a process
-verb: manage
-search: kill, pkill
-```
-kill {{PID}}
-kill -9 {{PID}}
-pkill -u $USER {{python}}
-```
-
 ### See the environment variables
 verb: inspect
 search: env, printenv, PATH
@@ -78,11 +69,10 @@ echo $PATH | tr ':' '\n'
 
 ### Check disk space
 verb: inspect
-search: df, du, quota, ncdu
+search: df, quota, full disk
 ```
-df -h
-du -sh * | sort -h
-quota -s          # personal quota, if there is one
+df -h             # free space on every disk
+quota -s          # your own quota, if there is one
 ```
 
 ### Compress and extract a tar archive
@@ -101,7 +91,8 @@ search: zip, unzip, gzip
 ```
 zip -r {{a.zip}} {{folder}}
 unzip {{a.zip}} -d {{destination}}
-gzip {{file}}        gunzip {{file.gz}}
+gzip {{file}}
+gunzip {{file.gz}}
 ```
 
 ### Download a file
@@ -265,14 +256,6 @@ Ctrl+b "        split horizontally
 Ctrl+b arrows   switch pane
 Ctrl+b c        new window
 Ctrl+b [        scroll back (q to quit)
-```
-
-### Start a command in the background and follow its log
-verb: run
-search: nohup, tail -f
-```
-nohup {{python train.py}} > {{log.txt}} 2>&1 &
-tail -f {{log.txt}}
 ```
 
 ### Schedule a command at fixed times

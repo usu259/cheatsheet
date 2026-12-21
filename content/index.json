@@ -1,4 +1,14 @@
 [
+  { "id": "wf-explore",      "name": "Explore data",    "group": "Workflows", "flow": true, "h": 295, "k": 0.15 },
+  { "id": "wf-tabular",      "name": "Tabular ML",      "group": "Workflows", "flow": true, "h": 335, "k": 0.15 },
+  { "id": "wf-cnn",          "name": "CNN",             "group": "Workflows", "flow": true, "h": 30, "k": 0.17 },
+  { "id": "wf-pretrained",   "name": "Pretrained CNN",  "group": "Workflows", "flow": true, "h": 50, "k": 0.14 },
+  { "id": "wf-keras",        "name": "CNN in Keras",    "group": "Workflows", "flow": true, "h": 0, "k": 0.16 },
+  { "id": "wf-unet",         "name": "U-Net",           "group": "Workflows", "flow": true, "h": 150, "k": 0.12 },
+  { "id": "wf-lstm",         "name": "LSTM",            "group": "Workflows", "flow": true, "h": 265, "k": 0.14 },
+  { "id": "wf-transformer",  "name": "Transformer",     "group": "Workflows", "flow": true, "h": 80, "k": 0.13 },
+  { "id": "wf-raster",       "name": "Raster map",      "group": "Workflows", "flow": true, "h": 180, "k": 0.10 },
+
   { "id": "python",        "name": "Basic syntax", "group": "Python", "h": 255, "k": 0.13 },
   { "id": "algorithms",    "name": "Algorithms",   "group": "Python", "h": 275, "k": 0.10 },
   { "id": "numpy",         "name": "NumPy",        "group": "Python", "h": 215, "k": 0.11 },

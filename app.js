@@ -145,12 +145,20 @@ function viewLib(lib, stageSlug) {
   main.innerHTML = `<div class="libview hue" style="${hue(lib)}">
 <nav class="rail" aria-label="${esc(lib.name)} stages"><ol>${lib.stages.map((s) =>
     `<li><a href="#/${lib.id}/${slug(s)}" aria-current="${s === stage}">${esc(s)}<small>${lib.cards.filter((c) => c.stage === s).length}</small></a></li>`).join("")}</ol></nav>
-<div class="pane"><h1><span>${esc(lib.name)}</span> ${esc(stage || "")}</h1>
+<div class="pane">${lib.flow ? flow(lib) : `<h1><span>${esc(lib.name)}</span> ${esc(stage || "")}</h1>
 <div class="grid">${lib.cards.filter((c) => c.stage === stage).map((c) => card(c)).join("")}</div>
-${next ? `<a class="next" href="#/${lib.id}/${slug(next)}">Next stage: ${esc(next)}</a>` : ""}
+${next ? `<a class="next" href="#/${lib.id}/${slug(next)}">Next stage: ${esc(next)}</a>` : ""}`}
 ${problems(PROBLEMS.filter((p) => p.lib === lib.id))}</div></div>`;
   window.scrollTo(0, 0);
+  if (lib.flow && stage !== lib.stages[0]) document.getElementById(slug(stage)).scrollIntoView();
 }
+
+// a workflow: every step on one page, in order; together the cards are one script
+const flow = (lib) => `<h1><span>${esc(lib.name)}</span> workflow</h1>
+<div class="tools"><button class="btn primary" data-flow="${lib.id}">Copy the whole script</button></div>
+<div class="flow">${lib.stages.map((s) => `<section id="${slug(s)}"><h2>${esc(s)}</h2>
+${lib.cards.filter((c) => c.stage === s).map((c) => card(c)).join("")}</section>`).join("")}</div>`;
+const flowText = (lib) => lib.cards.map((c) => `# ${c.title}\n${codeText(c.code)}`).join("\n\n") + "\n";
 
 // A verb from the list shows the cards with that verb. Otherwise every searched word must appear:
 // the title counts most, then verb and keywords, then code. In title and keywords the match must be
@@ -230,8 +238,8 @@ function toast(text) {
   toastTimer = setTimeout(() => t.classList.remove("on"), 1100);
 }
 
-async function copy(pre) {
-  const text = codeText(CARDS[pre.dataset.i].code);
+const cardText = (pre) => codeText(CARDS[pre.dataset.i].code);
+async function copy(text) {
   try {
     await navigator.clipboard.writeText(text);
   } catch (e) {
@@ -259,10 +267,12 @@ q.addEventListener("input", () => {
 
 main.addEventListener("click", (e) => {
   const pre = e.target.closest("pre[data-i]");
-  if (pre && !String(getSelection())) return copy(pre);
+  if (pre && !String(getSelection())) return copy(cardText(pre));
   if (e.target.closest("button[data-new]")) return newTopic();
   const b = e.target.closest("button[data-only]");
   if (b) { only = b.dataset.only; route(); }
+  const f = e.target.closest("button[data-flow]");
+  if (f) return copy(flowText(byId[f.dataset.flow]));
   const a = e.target.closest("button[data-act]");
   if (a) act(a.dataset.act, (a.closest("[data-id]") || a).dataset.id);
 });
@@ -280,7 +290,7 @@ document.addEventListener("keydown", (e) => {
     q.blur();
     location.hash = backTo || "#/search";
   } else if (e.key === "Enter" && document.activeElement.matches("pre[data-i]")) {
-    copy(document.activeElement);
+    copy(cardText(document.activeElement));
   }
 });
 
