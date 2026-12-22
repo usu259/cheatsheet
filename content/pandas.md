@@ -9,6 +9,9 @@ search: read_csv, import, open
 import pandas as pd
 {{df}} = pd.read_csv({{"data.csv"}}, sep=",", parse_dates=[{{"date"}}])
 ```
+arg: sep = the character between two values: `","`, `";"` or `"\t"` for tabs
+arg: parse_dates = the columns to turn into real dates; otherwise they stay text
+arg: decimal = the decimal mark in the file, `"."` unless you change it
 For European files: `sep=";"` and `decimal=","`.
 
 ### Read only part of a large file
@@ -20,6 +23,9 @@ pd.read_csv({{"data.csv"}}, usecols=[{{"a"}}, {{"b"}}], nrows={{1000}})
 for chunk in pd.read_csv({{"data.csv"}}, chunksize={{100_000}}):
     ...
 ```
+arg: usecols = the only columns to read; the others never reach memory
+arg: nrows = stop after this many rows
+arg: chunksize = read this many rows at a time, to loop over the file in pieces
 
 ### Read many files into a single table
 verb: load
@@ -88,6 +94,8 @@ search: value_counts, frequencies, unique, nunique
 {{df}}[{{"col"}}].value_counts(normalize=True)   # fractions
 {{df}}[{{"col"}}].nunique()
 ```
+arg: dropna = `False` counts the missing values too; by default they are left out
+arg: normalize = `True` gives fractions that add up to 1 instead of counts
 
 ### See the correlations between columns
 verb: compute
@@ -148,6 +156,7 @@ search: drop, rename
 {{df}}.rename(columns={{{"old"}}: {{"new"}}})
 {{df}}.columns = {{df}}.columns.str.lower().str.strip()
 ```
+arg: columns = in `drop`, the list of names to remove; in `rename`, a dictionary `{old: new}`
 
 ### Use a column as the index, and go back
 verb: transform
@@ -234,6 +243,8 @@ search: drop_duplicates, duplicated
 {{df}}.duplicated(subset=[{{"id"}}]).sum()      # how many there are
 {{df}}.drop_duplicates(subset=[{{"id"}}], keep="first")
 ```
+arg: subset = the columns to compare; without it the whole row must be equal
+arg: keep = which copy stays: `"first"`, `"last"`, or `False` to drop them all
 
 ### Change the type of a column
 verb: transform
@@ -317,6 +328,8 @@ search: sort_values, sort_index
 {{df}}.sort_values({{"col"}}, ascending=False)
 {{df}}.sort_values([{{"a"}}, {{"b"}}], ascending=[True, False])
 ```
+arg: ascending = `True` from small to large, `False` the opposite; a list gives one choice per column
+arg: na_position = where missing values go: `"last"` (default) or `"first"`
 
 ### Compute differences, cumulative sums and rolling means
 verb: compute
@@ -336,6 +349,9 @@ search: map, cut, qcut, bins, categorise
 pd.cut({{df}}[{{"age"}}], bins=[0, 18, 65, 120], labels=["child", "adult", "senior"])
 pd.qcut({{df}}[{{"x"}}], q=4, labels=False)      # quartiles
 ```
+arg: bins = the edges of the classes; each class includes its right edge, not its left one
+arg: labels = one name per class, so one fewer than the edges; `False` gives numbers
+arg: q = how many classes with about the same number of rows
 `map` gives NaN for values missing from the dictionary; `replace` keeps them.
 
 ### Turn categories into 0/1 columns
@@ -344,6 +360,9 @@ search: get_dummies, one-hot
 ```
 pd.get_dummies({{df}}, columns=[{{"col"}}], drop_first=False, dtype=int)
 ```
+arg: columns = the columns to convert; the others stay as they are
+arg: drop_first = `True` leaves out the first category, which the others already imply
+arg: dtype = `int` gives 0 and 1; without it you get `False` and `True`
 
 ### Compare each row with the previous one
 verb: transform
@@ -438,6 +457,10 @@ search: pivot_table, rows and columns
 {{df}}.pivot_table(index={{"row"}}, columns={{"column"}},
                values={{"value"}}, aggfunc="mean")
 ```
+arg: index = the column whose values become the rows
+arg: columns = the column whose values become the columns
+arg: values = the numbers that fill the cells
+arg: aggfunc = how to combine several numbers in one cell: `"mean"`, `"sum"`, `"count"`
 
 ### Loop over the groups
 verb: loop
@@ -458,6 +481,9 @@ search: merge, join, left join
 {{a}}.merge({{b}}, on={{"id"}}, how="left")
 {{a}}.merge({{b}}, left_on={{"id_a"}}, right_on={{"id_b"}})
 ```
+arg: on = the column that both tables share
+arg: how = which rows to keep: `"inner"` only the matches (default), `"left"` all those of `a`
+arg: left_on, right_on = the two columns to match when their names differ
 `how`: left, right, inner, outer. Add `validate="one_to_one"` to catch duplicates.
 
 ### Stack tables with the same columns
@@ -467,6 +493,8 @@ search: concat, append
 pd.concat([{{a}}, {{b}}], ignore_index=True)
 pd.concat([{{a}}, {{b}}], axis=1)      # side by side
 ```
+arg: ignore_index = `True` numbers the rows again from 0; otherwise the old numbers repeat
+arg: axis = `0` puts the tables one below the other, `1` side by side
 
 ### Go from columns to rows (long format)
 verb: transform
@@ -474,6 +502,9 @@ search: melt, wide to long, tidy
 ```
 {{df}}.melt(id_vars=[{{"id"}}], var_name={{"variable"}}, value_name={{"value"}})
 ```
+arg: id_vars = the columns to leave as they are, repeated on every row
+arg: var_name = the name of the new column that holds the old column names
+arg: value_name = the name of the new column that holds the values
 
 ### Go from rows to columns (wide format)
 verb: transform
@@ -481,6 +512,9 @@ search: pivot, unstack, long to wide
 ```
 {{df}}.pivot(index={{"id"}}, columns={{"variable"}}, values={{"value"}})
 ```
+arg: index = the column that identifies each new row
+arg: columns = the column whose values become the new column names
+arg: values = the column that fills the cells; two values for one cell give an error
 
 ## Export
 
@@ -492,6 +526,7 @@ search: to_csv, to_parquet, to_excel, write
 {{df}}.to_parquet({{"out.parquet"}})
 {{df}}.to_excel({{"out.xlsx"}}, index=False)
 ```
+arg: index = `False` leaves out the row numbers
 Without `index=False` the index is written too.
 
 ### Convert to NumPy, a dictionary or a list

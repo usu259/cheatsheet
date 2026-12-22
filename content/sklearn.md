@@ -35,6 +35,9 @@ from sklearn.model_selection import train_test_split
 X_train, X_test, y_train, y_test = train_test_split(
     {{X}}, {{y}}, test_size={{0.2}}, stratify={{y}}, random_state=0)
 ```
+arg: test_size = the share kept for the test: `0.2` is 20%; a whole number means rows
+arg: stratify = keeps the same class proportions in both parts
+arg: random_state = any fixed number, to get the same split every time
 `stratify=y` keeps the class proportions; drop it for regression.
 
 ### Get a validation set as well
@@ -78,6 +81,8 @@ enc = OneHotEncoder(handle_unknown="ignore", sparse_output=False)
 X_train_c = enc.fit_transform({{X_train}}[[{{"color"}}]])
 X_test_c = enc.transform({{X_test}}[[{{"color"}}]])
 ```
+arg: handle_unknown = what to do with a category not seen in `fit`: `"ignore"` gives all zeros, `"error"` stops
+arg: sparse_output = `False` gives a normal array; `True` stores only the ones, to save memory
 
 ### Fill missing values
 verb: clean
@@ -88,6 +93,7 @@ imp = SimpleImputer(strategy={{"median"}})
 X_train_i = imp.fit_transform({{X_train}})
 X_test_i = imp.transform({{X_test}})
 ```
+arg: strategy = what to put in the gaps: `"mean"`, `"median"`, `"most_frequent"` or `"constant"`
 
 ### Treat numeric and categorical columns differently
 verb: transform
@@ -109,6 +115,7 @@ pca = PCA(n_components={{0.95}})         # keeps 95% of the variance
 Z = pca.fit_transform({{X_train_s}})
 pca.explained_variance_ratio_
 ```
+arg: n_components = a whole number is how many to keep; `0.95` keeps 95% of the variance
 
 ### Scale to a range or resist outliers
 verb: transform
@@ -196,6 +203,9 @@ X_train = vec.fit_transform({{train_texts}})      # sparse matrix
 X_test = vec.transform({{test_texts}})
 vec.get_feature_names_out()
 ```
+arg: stop_words = `"english"` drops very common words such as "the" and "and"
+arg: ngram_range = `(1, 2)` counts single words and pairs of neighbouring words
+arg: min_df = ignore words that appear in fewer documents than this
 
 ### Reduce dimensions with LDA or NMF
 verb: transform
@@ -262,6 +272,8 @@ RandomForestClassifier(class_weight="balanced")
 from sklearn.utils.class_weight import compute_class_weight
 compute_class_weight("balanced", classes=np.unique({{y}}), y={{y}})
 ```
+arg: class_weight = `"balanced"` makes mistakes on rare classes cost more
+arg: max_iter = the most steps allowed; raise it if you see a `ConvergenceWarning`
 
 ### Resample the training data
 verb: transform
@@ -296,6 +308,9 @@ model.fit({{X_train}}, {{y_train}})
 y_pred = model.predict({{X_test}})
 proba = model.predict_proba({{X_test}})[:, 1]
 ```
+arg: n_estimators = how many trees; more are steadier but slower
+arg: n_jobs = how many processor cores to use; `-1` is all of them
+arg: random_state = any fixed number, to get the same model every time
 
 ### Choose a classifier
 verb: define
@@ -311,6 +326,10 @@ SVC(kernel="rbf", C={{1.0}})
 KNeighborsClassifier(n_neighbors={{5}})
 HistGradientBoostingClassifier()
 ```
+arg: max_iter = the most steps allowed; raise it if you see a `ConvergenceWarning`
+arg: kernel = the shape of the boundary: `"linear"` is straight, `"rbf"` can curve
+arg: C = how closely to follow the training data; a smaller value gives a simpler model
+arg: n_neighbors = how many nearby points vote; more give a smoother boundary
 
 ### Choose a regression model
 verb: define
@@ -324,6 +343,7 @@ Ridge(alpha={{1.0}})
 RandomForestRegressor(n_estimators={{300}}, n_jobs=-1)
 HistGradientBoostingRegressor()
 ```
+arg: alpha = how much to shrink the coefficients; `0` is a plain linear regression
 
 ### Train XGBoost and stop at the right number of trees
 verb: train
@@ -421,6 +441,8 @@ km = KMeans(n_clusters={{5}}, n_init=10, random_state=0)
 labels = km.fit_predict({{X}})
 km.cluster_centers_
 ```
+arg: n_clusters = how many groups to make
+arg: n_init = how many random starts to try; the best one is kept
 Put the variables on the same scale first.
 
 ### Choose the number of clusters
@@ -442,6 +464,8 @@ from sklearn.cluster import DBSCAN, AgglomerativeClustering
 labels = DBSCAN(eps={{0.5}}, min_samples=5).fit_predict({{X}})      # -1 = noise
 labels = AgglomerativeClustering(n_clusters={{3}}, linkage="ward").fit_predict({{X}})
 ```
+arg: eps = how close two points must be to count as neighbours
+arg: min_samples = how many neighbours, itself included, a point needs to start a group
 
 ### Compute distances and similarities
 verb: compute
@@ -503,6 +527,9 @@ from sklearn.model_selection import cross_val_score
 scores = cross_val_score({{pipe}}, {{X}}, {{y}}, cv={{5}}, scoring={{"f1_macro"}}, n_jobs=-1)
 scores.mean(), scores.std()
 ```
+arg: cv = how many parts to split the data into; each one is the test once
+arg: scoring = the metric: `"accuracy"`, `"f1_macro"`, `"r2"`, `"neg_mean_squared_error"`
+arg: n_jobs = how many processor cores to use; `-1` is all of them
 
 ### Loop over the folds by hand
 verb: loop
@@ -513,6 +540,9 @@ cv = StratifiedKFold(n_splits={{5}}, shuffle=True, random_state=0)
 for train_idx, val_idx in cv.split({{X}}, {{y}}):
     ...
 ```
+arg: n_splits = how many parts, and so how many rounds
+arg: shuffle = `True` mixes the rows first; needed if they are sorted
+arg: random_state = fixes the mixing; it works only with `shuffle=True`
 
 ### Compare with a baseline that ignores the data
 verb: evaluate
@@ -570,6 +600,9 @@ grid.fit({{X_train}}, {{y_train}})
 grid.best_params_, grid.best_score_
 best = grid.best_estimator_
 ```
+arg: param_grid = the dictionary of values to try; `model__C` is `C` of the pipeline step called `model`
+arg: cv = how many parts for the cross-validation of each combination
+arg: scoring = the metric that decides the winner
 
 ### Try random combinations
 verb: train
@@ -582,6 +615,8 @@ search = RandomizedSearchCV({{pipe}}, {{{"model__C"}}: loguniform(1e-3, 1e2)},
 search.fit({{X_train}}, {{y_train}})
 search.best_params_, search.best_score_
 ```
+arg: param_distributions = the dictionary with the lists or distributions to draw values from
+arg: n_iter = how many combinations to try; more is better but slower
 
 ### Let Optuna look for the best values
 verb: find

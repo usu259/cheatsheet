@@ -71,6 +71,8 @@ search: sum, mean, max, argmax, dim, keepdim
 values, indices = {{t}}.max(dim=1)
 {{t}}.argmax(dim=1)
 ```
+arg: dim = the dimension that disappears: `0` is the first, `-1` the last
+arg: keepdim = `True` leaves it with length 1 instead, so the shapes still match
 
 ### Sort and take the highest values
 verb: sort
@@ -193,6 +195,10 @@ search: DataLoader, batch_size, shuffle, num_workers
 loader = DataLoader({{ds}}, batch_size={{32}}, shuffle=True,
                     num_workers={{4}}, pin_memory=True)
 ```
+arg: batch_size = how many examples per step; lower it if the GPU runs out of memory
+arg: shuffle = `True` changes the order at every epoch
+arg: num_workers = how many processes load data in parallel; `0` uses the main one
+arg: pin_memory = `True` speeds up the copy from memory to the GPU
 `shuffle=True` for training only. On Windows, with `num_workers > 0`, the code must sit under `if __name__ == "__main__":`.
 
 ### Split into training and validation
@@ -330,6 +336,8 @@ nn.Sequential(
     nn.MaxPool2d(2),
 )
 ```
+arg: kernel_size = the side of the window that slides over the image, in pixels
+arg: padding = pixels added around the edge; `1` with a kernel of 3 keeps the size
 
 ### Choose the loss function
 verb: define
@@ -460,6 +468,8 @@ emb = nn.Embedding({{vocab_size}}, {{128}}, padding_idx={{0}})
 vectors = emb({{ids}})                       # (B, T) to (B, T, 128)
 nn.Embedding.from_pretrained({{weights}}, freeze=True)
 ```
+arg: padding_idx = the id used for padding; its vector stays at zero and is not trained
+arg: freeze = `True` keeps the ready-made vectors fixed during training
 
 ### Run an LSTM or GRU
 verb: define
@@ -476,6 +486,9 @@ class SeqClassifier(nn.Module):
         out, (h, c) = self.rnn(self.emb(x))     # out: (B, T, hidden)
         return self.head(h[-1])                 # last state of the top layer
 ```
+arg: hidden = how many numbers the network remembers at each step
+arg: num_layers = how many LSTMs are stacked on top of each other
+arg: batch_first = `True` means the input is `(batch, time, features)`
 `nn.GRU` returns `out, h`. With padding use `pack_padded_sequence` so `h` is the real last step.
 
 ### Use attention
@@ -488,6 +501,10 @@ out, weights = att(x, x, x, key_padding_mask={{ids}} == 0)      # 0 = padding
 
 F.scaled_dot_product_attention({{q}}, {{k}}, {{v}}, is_causal=True)
 ```
+arg: num_heads = how many attentions run in parallel; it must divide 128 exactly
+arg: batch_first = `True` means the input is `(batch, time, features)`
+arg: key_padding_mask = `True` marks the padding positions to ignore
+arg: is_causal = `True` lets each position see only itself and the ones before
 
 ### Encode sequences with a Transformer
 verb: define
@@ -500,6 +517,10 @@ pos = nn.Embedding({{max_len}}, {{128}})
 h = emb(ids) + pos(torch.arange(ids.size(1), device=ids.device))
 out = encoder(h, src_key_padding_mask=ids == 0)
 ```
+arg: d_model = the length of the vector of each token
+arg: nhead = how many attentions run in parallel; it must divide `d_model` exactly
+arg: dim_feedforward = the width of the layer inside each block, often 4 times `d_model`
+arg: dropout = the share of values switched off at random in training, against overfitting
 
 ### Hide future tokens
 verb: define
@@ -552,6 +573,9 @@ scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max={{epochs
 ...
 scheduler.step()       # once per epoch, after optimizer.step()
 ```
+arg: lr = the size of each step; too large diverges, too small is slow
+arg: weight_decay = how much to pull the weights towards zero, against overfitting
+arg: T_max = how many `scheduler.step()` calls it takes to reach the lowest `lr`
 
 ### Clip the gradient norm
 verb: train

@@ -39,6 +39,10 @@ search: histplot, kdeplot, hue
 sns.histplot(data={{df}}, x={{"col"}}, hue={{"group"}}, bins={{30}}, kde=True)
 sns.kdeplot(data={{df}}, x={{"col"}}, hue={{"group"}}, fill=True)
 ```
+arg: hue = the column that gives each group its own colour
+arg: bins = how many bars
+arg: kde = `True` adds a smooth curve over the bars
+arg: fill = `True` colours the area under the curve
 
 ### Draw the cumulative distribution
 verb: plot
@@ -56,6 +60,9 @@ search: scatterplot, hue, size
 sns.scatterplot(data={{df}}, x={{"x"}}, y={{"y"}}, hue={{"group"}},
                 size={{"weight"}}, alpha=0.7)
 ```
+arg: hue = the column that sets the colour
+arg: size = the column that sets how large each point is
+arg: alpha = from 0 (invisible) to 1 (solid); lower it when points overlap
 
 ### Draw a line with its variability band
 verb: plot
@@ -63,6 +70,8 @@ search: lineplot, errorbar, average, training curves
 ```
 sns.lineplot(data={{df}}, x={{"epoch"}}, y={{"loss"}}, hue={{"model"}}, errorbar="sd")
 ```
+arg: hue = the column that makes one line per value
+arg: errorbar = the band: `"sd"` is the standard deviation; the default is a 95% confidence interval
 If there are several rows for the same x, it draws the mean and the band. `errorbar=None` removes it.
 
 ### Add a regression line
@@ -103,6 +112,8 @@ search: boxplot, violinplot
 sns.boxplot(data={{df}}, x={{"group"}}, y={{"value"}}, hue={{"kind"}})
 sns.violinplot(data={{df}}, x={{"group"}}, y={{"value"}}, inner="quartile")
 ```
+arg: hue = a second column that splits each group by colour
+arg: inner = what to draw inside the violin: `"quartile"`, `"box"`, `"point"` or `None`
 
 ### Draw the mean per group with its error
 verb: plot
@@ -135,6 +146,10 @@ search: heatmap, corr, annot
 sns.heatmap({{df}}.corr(numeric_only=True), annot=True, fmt=".2f",
             cmap="RdBu_r", center=0, square=True)
 ```
+arg: annot = `True` writes the number in each cell
+arg: fmt = how to write it: `".2f"` is 2 decimals
+arg: center = the value that gets the middle colour; `0` for correlations
+arg: square = `True` makes the cells square
 
 ### Draw a confusion matrix
 verb: evaluate

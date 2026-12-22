@@ -96,6 +96,7 @@ search: broadcasting, keepdims
 {{a}} - {{a}}.mean(axis=0)                  # (n, d) - (d,)
 {{a}} / {{a}}.sum(axis=1, keepdims=True)    # (n, d) / (n, 1)
 ```
+arg: keepdims = `True` leaves the summed axis with length 1, so the shapes still match
 Shapes line up from the right; a dimension of length 1 stretches.
 
 ## Select and filter
@@ -176,6 +177,7 @@ search: sum, mean, std, min, max, axis
 {{a}}.std()
 {{a}}.min(), {{a}}.max()
 ```
+arg: axis = `0` goes down the rows, `1` goes across the columns; without it you get one number
 `axis` names the dimension that disappears.
 
 ### Find the position of the minimum or maximum
@@ -195,6 +197,8 @@ values, n = np.unique({{a}}, return_counts=True)
 np.count_nonzero({{a}} > {{0}})
 np.bincount({{labels}}, minlength={{k}})
 ```
+arg: return_counts = `True` also returns how many times each value appears
+arg: minlength = the smallest length of the result, so classes that never appear get a 0
 
 ### Compute percentiles and histograms
 verb: compute
@@ -345,6 +349,8 @@ rng.random(({{3}}, {{2}}))               # uniform in [0, 1)
 rng.normal({{0}}, {{1}}, size={{100}})
 rng.integers({{0}}, {{10}}, size={{5}})      # end excluded
 ```
+arg: seed = the number in `default_rng`; the same seed gives the same random numbers
+arg: size = how many numbers, or the shape: `100` or `(3, 2)`
 
 ### Shuffle and sample at random
 verb: select
@@ -354,6 +360,8 @@ idx = rng.permutation(len({{a}}))
 rng.shuffle({{a}})                              # in place
 rng.choice({{a}}, size={{10}}, replace=False)
 ```
+arg: size = how many items to draw
+arg: replace = `False` draws each item once at most; `True` can repeat it
 
 ### Draw from other distributions
 verb: create
@@ -452,6 +460,7 @@ search: concatenate, stack, hstack, vstack
 np.concatenate([{{a}}, {{b}}], axis=0)    # along an axis that already exists
 np.stack([{{a}}, {{b}}], axis=0)          # creates a new axis
 ```
+arg: axis = in `concatenate`, the axis that gets longer; in `stack`, the position of the new one
 
 ### Split an array into parts
 verb: transform
@@ -492,6 +501,10 @@ np.loadtxt({{"data.csv"}}, delimiter=",", skiprows=1)
 np.genfromtxt({{"data.csv"}}, delimiter=",", names=True)   # tolerates missing values
 np.savetxt({{"out.csv"}}, {{a}}, delimiter=",", fmt="%.4f")
 ```
+arg: delimiter = the character between two values
+arg: skiprows = how many lines to skip at the top, such as the header
+arg: names = `True` takes the column names from the first line
+arg: fmt = how to write each number: `"%.4f"` is 4 decimals
 
 ### Open a large file without loading it into memory
 verb: load

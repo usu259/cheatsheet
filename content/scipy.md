@@ -42,6 +42,8 @@ params, cov = optimize.curve_fit(model, {{x}}, {{y}}, p0=[1.0, 0.1])
 errors = np.sqrt(np.diag(cov))
 y_hat = model({{x}}, *params)
 ```
+arg: p0 = the starting guess, one per parameter; a bad one can make the fit fail
+arg: bounds = the lowest and highest values allowed: `([0, 0], [10, 1])`
 
 ### Minimise a sum of squared residuals
 verb: train
@@ -226,6 +228,11 @@ sol = solve_ivp(rhs, t_span=(0, {{100}}), y0=[{{40}}, {{9}}], args=({{1.0}}, {{0
                 t_eval=np.linspace(0, {{100}}, 500), rtol=1e-6)
 sol.t, sol.y            # sol.y has one row per variable
 ```
+arg: t_span = the start and end time
+arg: y0 = the starting value of each variable
+arg: args = the extra parameters of `rhs`, after `t` and `y`
+arg: t_eval = the times at which you want the result
+arg: rtol = the relative error allowed; smaller is more precise but slower
 For stiff problems use `method="Radau"` or `"BDF"`.
 
 ### Step an ODE forward with explicit Euler

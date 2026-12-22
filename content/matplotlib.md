@@ -43,6 +43,7 @@ fig, ax = plt.subplots(figsize=({{6}}, {{4}}))
 ax.plot({{x}}, {{y}})
 plt.show()
 ```
+arg: figsize = width and height in inches
 
 ### Make a figure the right width for a document
 verb: configure
@@ -78,6 +79,9 @@ search: plot, line, marker
 ```
 ax.plot({{x}}, {{y}}, "-o", lw=1.5, ms=3, label={{"series"}})
 ```
+arg: lw = line width, in points
+arg: ms = marker size, in points
+arg: label = the name in the legend; it shows only after `ax.legend()`
 `"-"` line, `"--"` dashed, `"o"` points only, `"-o"` both.
 
 ### Draw points coloured by a value
@@ -87,6 +91,10 @@ search: scatter, colorbar, cmap
 sc = ax.scatter({{x}}, {{y}}, c={{z}}, s=10, cmap="viridis", alpha=0.7)
 fig.colorbar(sc, ax=ax, label={{"z"}})
 ```
+arg: c = one number per point, turned into a colour
+arg: s = the area of each point, so 4 times larger looks twice as wide
+arg: cmap = the colour scale; `"viridis"` is safe for colour blindness
+arg: alpha = from 0 (invisible) to 1 (solid); lower it when points overlap
 
 ### Draw bars
 verb: plot
@@ -104,6 +112,9 @@ search: hist, bins, distribution
 ax.hist({{a}}, bins={{30}}, density=True, alpha=0.6)
 ax.hist([{{a}}, {{b}}], bins={{30}}, label=[{{"a"}}, {{"b"}}])
 ```
+arg: bins = how many bars, or the list of their edges
+arg: density = `True` makes the total area 1, to compare groups of different size
+arg: alpha = from 0 (invisible) to 1 (solid); lower it to see overlapping bars
 
 ### Show an image or a matrix
 verb: plot
@@ -113,6 +124,8 @@ im = ax.imshow({{img}}, cmap="gray", vmin={{0}}, vmax={{1}})
 fig.colorbar(im, ax=ax, fraction=0.046)
 ax.axis("off")
 ```
+arg: cmap = the colour scale; ignored if the image is already in colour
+arg: vmin, vmax = the values shown with the first and the last colour
 `origin="lower"` puts row 0 at the bottom; `extent=[x0, x1, y0, y1]` gives the axes real coordinates.
 
 ### Draw an uncertainty band
@@ -230,6 +243,8 @@ fig, axes = plt.subplots({{2}}, {{3}}, figsize=({{12}}, {{6}}),
 for ax, data in zip(axes.flat, {{series}}):
     ax.plot(data)
 ```
+arg: figsize = width and height of the whole figure, in inches
+arg: sharex, sharey = `True` gives all panels the same axis limits
 `layout="constrained"` keeps titles and labels from overlapping.
 
 ### Create panels of different sizes
@@ -348,6 +363,10 @@ search: legend, loc, bbox_to_anchor
 ax.legend(loc="upper right", frameon=False, ncols={{2}})
 ax.legend(bbox_to_anchor=(1.02, 1), loc="upper left")    # outside the panel
 ```
+arg: loc = the corner to use, such as `"upper right"`; `"best"` lets Matplotlib choose
+arg: bbox_to_anchor = a point to attach the legend to; `(1, 1)` is the top right of the panel
+arg: ncols = how many columns the names are split into
+arg: frameon = `False` removes the box around it
 
 ### Write text or an arrow on the plot
 verb: plot
@@ -451,4 +470,6 @@ search: savefig, dpi, png, pdf
 fig.savefig({{"fig.png"}}, dpi=300, bbox_inches="tight")
 fig.savefig({{"fig.pdf"}})          # vector
 ```
+arg: dpi = pixels per inch; 300 is the usual value for print
+arg: bbox_inches = `"tight"` cuts the empty margins
 `bbox_inches="tight"` crops the empty margins; `transparent=True` removes the background.

@@ -6,7 +6,7 @@ const STORE = "codeTemplater.private";
 const OWN_HUE = { h: 112, k: 0.12 };
 let topics = [], mine = [];      // topics: { name, sections: [names] }; mine: the cards, each with its topic and section
 let editing = "", naming = null; // the open form in the page: a card (its id, or "new") or a name ({ kind, old }; old is "" for a new section)
-let addingTopic = false;         // the name box of a new topic, at the end of the Private row in the top bar
+let addingTopic = false;         // the name box of a new topic, at the end of the Private row in the menu
 let at = { topic: null, section: "" }; // what is on the page
 let shown = "";                  // the address last drawn
 
@@ -51,7 +51,7 @@ function absorb(raw) {
 }
 try { absorb(JSON.parse(localStorage[STORE] || "null")); } catch (e) { /* unreadable: start empty */ }
 
-// Each topic becomes a library of the group "Private", so the top bar, search and copy work on it too.
+// Each topic becomes a library of the group "Private", so the menu, search and copy work on it too.
 function refreshPrivate() {
   LIBS = LIBS.filter((l) => !l.own);
   Object.keys(byId).forEach((k) => byId[k].own && delete byId[k]);
@@ -84,12 +84,12 @@ function commit(to) {
 const btn = (what, label, cls = "") => `<button class="btn ${cls}" type="button" data-act="${what}">${label}</button>`;
 const formEnd = () => `<div class="actions"><button class="btn primary" type="submit">Save</button>${btn("cancel", "Cancel")}</div>`;
 
-// The box that names a new topic (top bar) or a new section (rail): Enter adds it, Esc closes it.
+// The box that names a new topic (menu) or a new section (beside the others): Enter adds it, Esc closes it.
 const nameBox = (kind, hint, cancel = true) => `<form class="edit inline" data-kind="${kind}">
 <input name="name" required autocomplete="off" aria-label="Name of the new ${kind}" placeholder="${hint}">
 <button type="submit" class="tool">Add</button>${cancel ? '<button type="button" class="tool" data-act="cancel">Cancel</button>' : ""}</form>`;
 
-// The end of the Private row in the top bar (drawn by nav in app.js): a new topic, and the backup.
+// The end of the Private row in the menu (drawn by nav in app.js): a new topic, and the backup.
 const ownTools = () => (addingTopic ? nameBox("topic", "Topic name, e.g. HPC") : '<button type="button" class="add" data-new>+ New topic</button>')
   + `<span class="backup"><button type="button" class="tool" data-act="export"${topics.length ? "" : " disabled"}>Export</button>`
   + '<button type="button" class="tool" data-act="import">Import</button></span>';
@@ -115,32 +115,30 @@ function cardForm(m) {
 ${formEnd()}</form>`;
 }
 
-// One topic, laid out like a library: the rail of its sections and the cards of one of them.
-// A new topic has no sections yet: the rail asks for the first one.
+// One topic, laid out like a library: the row of its sections and the cards of one of them.
+// A new topic has no sections yet: the row asks for the first one.
 function topicPage(lib, topic, section) {
   const first = !topic.sections.length;
   const here = lib.cards.filter((c) => c.stage === section);
   const tools = (m) => `<div class="actions" data-id="${esc(m.id)}">${btn("edit", "Edit")}${btn("del", "Delete")}</div>`;
   const newSection = first || (naming && naming.kind === "section" && !naming.old);
   return `<div class="libview private hue" style="${hue(lib)}">
-<nav class="rail" aria-label="${esc(topic.name)} sections"><ol>${topic.sections.map((s) =>
-    `<li><a href="${address(topic.name, s)}" aria-current="${s === section}">${esc(s)}<small>${lib.cards.filter((c) => c.stage === s).length}</small></a></li>`).join("")}</ol>
-${newSection ? nameBox("section", first ? "First section" : "Section name", !first) : btn("addsection", "New section")}</nav>
-<div class="pane"><h1><span>${esc(topic.name)}</span> ${esc(section)}</h1>
+<h1 class="unseen">${esc(topic.name)}: ${esc(section)}</h1>
+${tabs(`${topic.name} sections`, topic.sections, (s) => address(topic.name, s), section,
+    newSection ? nameBox("section", first ? "First section" : "Section name", !first) : btn("addsection", "New section"))}
+<div class="rows">
 <div class="tools">${first ? "" : btn("add", "New card", "primary") + btn("rensection", "Rename section") + btn("delsection", "Delete section")}
 <span class="far">${btn("rentopic", "Rename topic")}${btn("deltopic", "Delete topic")}</span></div>
 ${renameForm()}
-<div class="grid">${editing === "new" ? cardForm({}) : ""}${here.map((c) => (c.mine.id === editing ? cardForm(c.mine) : card(c, false, tools(c.mine)))).join("")}</div>
+${editing === "new" ? cardForm({}) : ""}${here.map((c) => (c.mine.id === editing ? cardForm(c.mine) : card(c, false, tools(c.mine)))).join("")}
 ${first
-    ? '<p class="empty">Name the first section on the left, for example Cluster access. Your topics are saved only in this browser and never go to GitHub: keep passwords out, and use Export at the top to keep a copy.</p>'
+    ? '<p class="empty">Name the first section above, for example Cluster access. Your topics are saved only in this browser and never go to GitHub: keep passwords out, and use Export in the menu at the top to keep a copy.</p>'
     : here.length || editing === "new" ? "" : '<p class="empty">This section is empty. Add a card with New card.</p>'}</div></div>`;
 }
 
 function viewPrivate(topicSlug, sectionSlug) {
   const topic = topics.find((t) => slug(t.name) === topicSlug);
-  if (!topic) { // #/private alone, or a topic that is gone: the home page, with your topics in the bar
-    navGroup = OWN;
-    navSub = "";
+  if (!topic) { // #/private alone, or a topic that is gone: the home page
     shown = "";
     return viewSearch("");
   }
@@ -165,21 +163,22 @@ function viewPrivate(topicSlug, sectionSlug) {
 
 const closeForm = () => { editing = ""; naming = null; addingTopic = false; };
 
-// Esc or Cancel. The box in the top bar closes without redrawing the page under it.
+// Esc or Cancel. The box in the menu closes without redrawing the page under it.
 function cancelForm() {
   const bar = addingTopic;
   closeForm();
-  if (bar && !location.hash.startsWith("#/private/")) nav(navGroup, navSub);
+  if (bar && !location.hash.startsWith("#/private/")) nav();
   else route();
   if (bar) $("#libs [data-new]").focus();
 }
 
-// "+ New topic": the name box takes its place in the top bar.
+// "+ New topic": the name box takes its place in the menu.
 function newTopic() {
   closeForm();
   addingTopic = true;
   if (location.hash.startsWith("#/private/")) route(); // closes a form open on the page
-  else nav(OWN);
+  else nav();
+  menu(true);
   $("#libs form input").focus();
 }
 
@@ -192,7 +191,7 @@ function download() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-// The buttons of the private pages, and Export and Import in the top bar.
+// The buttons of the private pages, and Export and Import in the menu.
 function act(what, id) {
   const { topic, section } = at;
   if (/^(add|edit|rentopic|addsection|rensection)$/.test(what)) closeForm(); // one form at a time
@@ -220,8 +219,6 @@ function act(what, id) {
     if (!confirm(`Delete the topic "${topic.name}"${gone.length ? ` and its ${cardsWord(gone.length)}` : ""}?`)) return;
     mine = mine.filter((m) => !gone.includes(m));
     topics = topics.filter((t) => t !== topic);
-    navGroup = OWN;
-    navSub = "";
     return commit("#/");
   }
   route();
@@ -235,7 +232,7 @@ function saveName(kind, name) {
   if (taken.some((x) => x !== old && same(x, name))) return toast(`There is already a ${kind} with that name`);
   closeForm();
   if (kind === "topic") {
-    if (!old) topics.push({ name, sections: [] });
+    if (!old) { topics.push({ name, sections: [] }); menu(false); }
     else {
       mine.forEach((m) => { if (m.topic === old) m.topic = name; });
       topic.name = name;
@@ -250,7 +247,7 @@ function saveName(kind, name) {
   commit(address(topic.name, name));
 }
 
-// The forms are in the page and in the top bar.
+// The forms are in the page and in the menu.
 document.addEventListener("submit", (e) => {
   const f = e.target;
   if (!f.matches("form.edit")) return;

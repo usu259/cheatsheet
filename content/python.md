@@ -153,6 +153,8 @@ search: sorted, sort, key, reverse
 sorted({{xs}}, key=lambda x: {{x.field}}, reverse=True)
 {{xs}}.sort()
 ```
+arg: key = a function run on each item; the items are sorted by its result
+arg: reverse = `True` sorts from large to small
 `sorted` builds a new list; `.sort()` changes the existing one and returns None.
 
 ### Loop with the index, or over several lists together
@@ -498,6 +500,8 @@ search: exists, mkdir, is_file
 {{p}}.is_dir()
 {{p}}.mkdir(parents=True, exist_ok=True)
 ```
+arg: parents = `True` also creates the folders above that are missing
+arg: exist_ok = `True` gives no error if the folder is already there
 
 ### List the files in a folder
 verb: find
@@ -520,6 +524,8 @@ with open({{p}}, encoding="utf-8") as f:
 with open({{p}}, "w", encoding="utf-8") as f:
     f.write({{"line\n"}})
 ```
+arg: mode = the letter after the path: `"r"` read (default), `"w"` overwrite, `"a"` append
+arg: encoding = how characters are stored; always write `"utf-8"` so accents survive
 `"a"` instead of `"w"` appends at the end instead of overwriting.
 
 ### Read and write JSON and YAML
@@ -654,6 +660,9 @@ p.add_argument({{"--epochs"}}, type=int, default={{10}})
 p.add_argument({{"--debug"}}, action="store_true")
 args = p.parse_args()
 ```
+arg: type = the function that converts the text typed by the user, such as `int` or `Path`
+arg: default = the value used when the option is not given
+arg: action = `"store_true"` makes an on/off switch: `True` if present, `False` if not
 
 ### Run code only when the file is launched directly
 verb: run
@@ -674,6 +683,9 @@ import subprocess
 r = subprocess.run([{{"ls"}}, {{"-l"}}], capture_output=True, text=True, check=True)
 print(r.stdout)
 ```
+arg: capture_output = `True` keeps what the command prints, in `r.stdout` and `r.stderr`
+arg: text = `True` gives strings instead of bytes
+arg: check = `True` raises an error if the command fails
 
 ### Read an environment variable
 verb: configure
@@ -814,6 +826,8 @@ r.raise_for_status()
 r.json()          # or r.text, r.content
 zipfile.ZipFile(io.BytesIO(r.content)).extractall({{"data"}})
 ```
+arg: params = a dictionary added to the address after the `?`
+arg: timeout = how many seconds to wait for the server; without it the wait can be endless
 
 ### Draw with turtle graphics
 verb: plot
