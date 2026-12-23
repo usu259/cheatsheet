@@ -16,14 +16,14 @@
 <body>
 <header class="top" id="top">
   <div class="row">
-    <button id="pick" type="button" aria-expanded="false" aria-controls="libs">Libraries</button>
+    <nav id="groups" aria-label="Groups"></nav>
     <label class="search">
-      <input id="q" type="search" placeholder="What do you want to do? sort, combine, read a file…" autocomplete="off" spellcheck="false" aria-label="Search the cards">
+      <input id="q" type="search" placeholder="Search: sort, combine, read a file…" autocomplete="off" spellcheck="false" aria-label="Search the cards">
       <kbd>Ctrl K</kbd>
     </label>
     <button id="theme" type="button"></button>
   </div>
-  <nav id="libs" aria-label="Libraries" hidden></nav>
+  <nav id="libs" aria-label="Libraries"></nav>
 </header>
 <main id="main"><p class="empty">Loading the cards…</p></main>
 <div id="toast" role="status" aria-live="polite"></div>

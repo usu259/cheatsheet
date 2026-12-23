@@ -17,40 +17,19 @@ const hue = (lib) => `--h:${lib.h};--k:${lib.k}`;
 // In "{{{" the first brace is real code: the placeholder starts at the last two.
 const PH = /\\\{\{|\{\{(?!\{)(.+?)\}\}/g;
 const codeText = (s) => s.replace(PH, (m, p) => (p === undefined ? "{{" : p));
-
-// The code of a card with its colours: comments, strings, placeholders and the arguments explained beside it.
-function codeHTML(c) {
-  const lib = byId[c.lib], cm = lib.cm || "#";
-  const explained = new Set((c.args || []).flatMap(([name]) => name.split(", ")));
-  const marks = (s) => esc(s).replace(PH, (m, p) => (p === undefined ? "{{" : `<mark>${p}</mark>`));
-  const ph = String.raw`\{\{(?!\{).+?\}\}`;
-  const str = (quote) => `${quote}(?:\\\\.|${ph}|[^${quote}\\\\\\n])*${quote}`;
-  // in MATLAB a quote after a name or a bracket is a transpose; private cards may be plain text, with apostrophes
-  const strings = lib.own ? "(?!)" : `${str('"')}|${lib.cm === "%" ? "(?<![\\w)\\]}.'])" : ""}${str("'")}`;
-  const token = new RegExp(`(?<cm>(?<=^|\\s)(?:${cm})(?:\\s.*)?$)|(?<ph>\\\\\\{\\{|${ph})|(?<s>${strings})|(?<a>[A-Za-z_]\\w*)(?=\\s*=(?!=))`, "g"); // "# comment", not "#SBATCH" or "#!/bin/bash"
-  const colour = (l) => {
-    let html = "", at = 0;
-    for (const m of l.matchAll(token)) {
-      const g = m.groups, text = marks(m[0]);
-      html += esc(l.slice(at, m.index));
-      html += g.cm ? `<span class="cm">${text}</span>` : g.s ? `<span class="s">${text}</span>`
-        : g.a && explained.has(g.a) ? `<span class="a">${text}</span>` : text;
-      at = m.index + m[0].length;
-    }
-    return html + esc(l.slice(at));
-  };
-  // in Python the imports are quieter than the rest, unless the card is only about them
-  const lines = c.code.split("\n"), isImport = (l) => lib.group === "Python" && /^(from\s.+\s)?import\s/.test(l);
-  const quiet = lines.some((l) => l.trim() && !isImport(l));
+const argNames = (args) => (args || []).flatMap(([name]) => name.split(", ")).filter((n) => /^\w+$/.test(n));
+const codeHTML = (s, cm = "#", args = []) => esc(s)
+  .replace(new RegExp(`\\b(?:${argNames(args).join("|") || "(?!)"})(?=\\s*=(?!=))`, "g"), "<b>$&</b>") // the arguments explained beside the code
+  .replace(PH, (m, p) => (p === undefined ? "{{" : `<mark>${p}</mark>`))
+  .replace(new RegExp(`(^|\\s)((?:${cm})(?:\\s.*)?)$`, "gm"), '$1<span class="cm">$2</span>') // "# comment", not "#SBATCH" or "#!/bin/bash"
   // a long line that wraps is indented further than the line it starts from (--i = leading spaces)
-  return lines.map((l) => `<span class="ln${quiet && isImport(l) ? " imp" : ""}" style="--i:${l.match(/^ */)[0].length}">${colour(l) || " "}</span>`).join("");
-}
+  .split("\n").map((l) => `<span class="ln" style="--i:${l.match(/^ */)[0].length}">${l || " "}</span>`).join("");
 const inline = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
 
 let LIBS = [], CARDS = [];
 const byId = {}, lastStage = {}, PROBLEMS = [];
-let backTo = "", only = "", navLib = "";
-const OWN = "Private"; // the group of your own topics (private.js): in the menu even when it is empty
+let backTo = "", only = "", navGroup = "", navSub = "", navLib = "";
+const OWN = "Private"; // the group of your own topics (private.js): in the bar even when it is empty
 
 // What the search looks at: the title, then verb and keywords, then the code.
 const indexCard = (c, lib) => {
@@ -119,18 +98,30 @@ async function load() {
 
 /* ---------- views ---------- */
 
-// The main arguments of the function on the card. Private cards have none.
-const argList = (args) => (args && args.length
-  ? `<dl class="args">${args.map(([name, text]) => `<div><dt>${esc(name)}</dt><dd>${inline(text)}</dd></div>`).join("")}</dl>` : "");
+// A card that explains its arguments is wider: the code, and a narrow column beside it.
+const argList = (args) => `<dl class="args">${args.map(([name, text]) => `<div><dt>${esc(name)}</dt> <dd>${inline(text)}</dd></div>`).join("")}</dl>`;
+const card = (c, where, tools = "") => {
+  const args = c.args || [], note = c.note ? `<p class="note">${inline(c.note)}</p>` : "";
+  const pre = `<pre tabindex="0" data-i="${c.i}" title="Click to copy">${codeHTML(c.code, byId[c.lib].cm, args)}</pre>`;
+  return `<article class="card hue${args.length ? " wide" : ""}" style="${hue(byId[c.lib])}">
+<h3>${where && c.stage ? `<a class="where" href="#/${c.lib}/${slug(c.stage)}">${esc(c.stage)}</a>` : ""}${esc(c.title)}</h3>
+${args.length ? `<div class="beside">${pre}${argList(args)}</div>` : pre}${note}${tools}</article>`;
+};
 
-// What it is for and what the arguments do on the left, the code on the right.
-const card = (c, where, tools = "") => `<article class="card hue" style="${hue(byId[c.lib])}">
-<div class="say"><h3>${esc(c.title)}</h3>${where && c.stage ? `<a class="where" href="#/${c.lib}/${slug(c.stage)}">${esc(c.stage)}</a>` : ""}${argList(c.args)}${c.note ? `<p class="note">${inline(c.note)}</p>` : ""}${tools}</div>
-<pre tabindex="0" data-i="${c.i}" title="Click to copy">${codeHTML(c)}</pre></article>`;
+// The cards of a page fill the columns without gaps: each takes as many 1px rows as it is tall.
+const fit = (els) => els.map((el) => [el, el.offsetHeight + 13]).forEach(([el, rows]) => { el.style.gridRowEnd = `span ${rows}`; });
+const packer = new ResizeObserver((list) => fit(list.map((x) => x.target)));
+function pack() {
+  const els = [...main.querySelectorAll(".grid > *")];
+  packer.disconnect();
+  fit(els);
+  fit(els); // the first time may bring in the scrollbar, which narrows the cards
+  els.forEach((el) => packer.observe(el)); // the window or a form changes size
+}
 
-// A library with its stages, on the home page.
+// A library with its stages: on the home page, and for your topics on the Private page.
 const entry = (l) => `<div class="entry hue" style="${hue(l)}">
-<h3><a href="#/${l.id}">${esc(l.name)}</a></h3>
+<h3><a href="#/${l.id}">${esc(l.name)}</a><small>${l.cards.length}</small></h3>
 <ul>${l.stages.map((s) => `<li><a href="#/${l.id}/${slug(s)}">${esc(s)}</a></li>`).join("")}</ul></div>`;
 
 const problems = (list) => (list.length
@@ -140,36 +131,27 @@ const problems = (list) => (list.length
 const groups = () => [...new Set([...LIBS.map((l) => l.group), OWN])];
 const subsOf = (list) => [...new Set(list.map((l) => l.sub).filter(Boolean))];
 
-// The menu under the button at the top left: every library, one row for each group or subsection.
-function nav() {
+// The top bar: the groups, beside the search; under them the libraries of one group, then its subsections; under a subsection, its libraries.
+function nav(group, sub = "") {
+  navGroup = group;
+  navSub = sub;
+  const members = LIBS.filter((l) => l.group === group);
   const link = (l) => `<a class="lib hue" style="${hue(l)}" href="#/${l.id}"${l.id === navLib ? ' aria-current="page"' : ""}>${esc(l.name)}</a>`;
-  const set = (name, list, cls = "", end = "") => `<div class="set ${cls}"><h2>${esc(name)}</h2><div class="members">${list.map(link).join("")}${end}</div></div>`;
-  $("#libs").innerHTML = groups().map((g) => {
-    const members = LIBS.filter((l) => l.group === g);
-    return set(g, members.filter((l) => !l.sub), "", g === OWN ? ownTools() : "")
-      + subsOf(members).map((s) => set(s, members.filter((l) => l.sub === s), "sub")).join("");
-  }).join("");
+  const subs = subsOf(members).map((s) => `<button type="button" class="sub" data-sub="${esc(s)}" aria-expanded="${s === sub}">${esc(s)}</button>`).join("");
+  $("#groups").innerHTML = groups().map((g) => `<button type="button" data-group="${esc(g)}" aria-pressed="${g === group}">${esc(g)}</button>`).join("");
+  $("#libs").innerHTML = `<div class="members">${members.filter((l) => !l.sub).map(link).join("")}${subs && `<span class="subs">${subs}</span>`}${
+    group === OWN ? ownTools() : ""}</div>
+${sub ? `<div class="members">${members.filter((l) => l.sub === sub).map(link).join("")}</div>` : ""}`;
 }
 
-function menu(open) {
-  $("#libs").hidden = !open;
-  $("#pick").setAttribute("aria-expanded", open);
-}
-
-// The button says which library is on the page.
-function mark(libId) {
+// Opens the bar on the library being shown; on a page without one, on `group` or where it already was.
+function mark(libId, group) {
   navLib = libId;
-  const l = byId[libId], b = $("#pick");
-  b.className = l ? "hue" : "";
-  b.style.cssText = l ? hue(l) : "";
-  const where = l ? [l.group, l.sub].filter((x) => x && x !== l.name).join(", ") : "";
-  b.innerHTML = l ? esc(l.name) + (where ? `<small>${esc(where)}</small>` : "") : "Libraries";
-  nav();
+  const l = byId[libId];
+  if (l) nav(l.group, l.sub);
+  else if (group) nav(group);
+  else nav(navGroup || (LIBS[0] && LIBS[0].group), navSub);
 }
-
-// The stages of a library, or the sections of a topic, in a row under the bar.
-const tabs = (label, list, href, current, end = "") => `<nav class="tabs" aria-label="${esc(label)}"><ol>${list.map((s) =>
-  `<li><a href="${href(s)}" aria-current="${s === current}">${esc(s)}</a></li>`).join("")}</ol>${end}</nav>`;
 
 function viewLib(lib, stageSlug) {
   const stage = lib.stages.find((s) => slug(s) === stageSlug) || lastStage[lib.id] || lib.stages[0];
@@ -180,20 +162,21 @@ function viewLib(lib, stageSlug) {
   document.title = stage ? `${lib.name}: ${stage}` : lib.name;
   const next = lib.stages[lib.stages.indexOf(stage) + 1];
   main.innerHTML = `<div class="libview hue" style="${hue(lib)}">
-<h1 class="unseen">${esc(lib.name)}: ${lib.flow ? "workflow" : esc(stage || "")}</h1>
-${tabs(`${lib.name} stages`, lib.stages, (s) => `#/${lib.id}/${slug(s)}`, stage)}
-<div class="rows">${lib.flow ? flow(lib) : `${lib.cards.filter((c) => c.stage === stage).map((c) => card(c)).join("")}
+<nav class="rail" aria-label="${esc(lib.name)} stages"><ol>${lib.stages.map((s) =>
+    `<li><a href="#/${lib.id}/${slug(s)}" aria-current="${s === stage}">${esc(s)}<small>${lib.cards.filter((c) => c.stage === s).length}</small></a></li>`).join("")}</ol></nav>
+<div class="pane">${lib.flow ? flow(lib) : `<h1><span>${esc(lib.name)}</span> ${esc(stage || "")}</h1>
+<div class="grid">${lib.cards.filter((c) => c.stage === stage).map((c) => card(c)).join("")}</div>
 ${next ? `<a class="next" href="#/${lib.id}/${slug(next)}">Next stage: ${esc(next)}</a>` : ""}`}
 ${problems(PROBLEMS.filter((p) => p.lib === lib.id))}</div></div>`;
   window.scrollTo(0, 0);
-  document.documentElement.style.setProperty("--tabs", main.querySelector(".tabs").offsetHeight + "px"); // a step stops below the stages
   if (lib.flow && stage !== lib.stages[0]) document.getElementById(slug(stage)).scrollIntoView();
 }
 
 // a workflow: every step on one page, in order; together the cards are one script
-const flow = (lib) => `<div class="tools"><button class="btn primary" data-flow="${lib.id}">Copy the whole script</button></div>
-${lib.stages.map((s) => `<section class="flow" id="${slug(s)}"><h2>${esc(s)}</h2>
-${lib.cards.filter((c) => c.stage === s).map((c) => card(c)).join("")}</section>`).join("")}`;
+const flow = (lib) => `<h1><span>${esc(lib.name)}</span> workflow</h1>
+<div class="tools"><button class="btn primary" data-flow="${lib.id}">Copy the whole script</button></div>
+<div class="flow">${lib.stages.map((s) => `<section id="${slug(s)}"><h2>${esc(s)}</h2>
+${lib.cards.filter((c) => c.stage === s).map((c) => card(c)).join("")}</section>`).join("")}</div>`;
 const flowText = (lib) => lib.cards.map((c) => `# ${c.title}\n${codeText(c.code)}`).join("\n\n") + "\n";
 
 // A verb from the list shows the cards with that verb. Otherwise every searched word must appear:
@@ -222,16 +205,17 @@ function viewSearch(query) {
   mark("");
   document.title = query ? `Search: ${query}` : "Code Templater";
   const used = new Set(CARDS.map((c) => c.verb));
-  const verbs = `<nav class="verbs" aria-label="Verbs">${VERBS.filter((v) => used.has(v)).map((v) =>
+  // with results below, the verbs sit on a single scrolling row
+  const verbs = `<nav class="verbs${query.trim() ? " compact" : ""}" aria-label="Verbs">${VERBS.filter((v) => used.has(v)).map((v) =>
     `<a href="#/search/${v}" aria-current="${norm(query.trim()) === v}">${cap(v)}</a>`).join("")}</nav>`;
 
   if (!query.trim()) {
-    const shelf = (list) => list.map(entry).join("");
+    const shelf = (list) => (list.length ? `<div class="group">${list.map(entry).join("")}</div>` : "");
     main.innerHTML = verbs + `<div class="index">${groups().map((g) => {
       const members = LIBS.filter((l) => l.group === g);
       return `<section><h2>${esc(g)}</h2>${shelf(members.filter((l) => !l.sub))}${subsOf(members).map((s) =>
         `<p class="subhead">${esc(s)}</p>${shelf(members.filter((l) => l.sub === s))}`).join("")}${
-        g === OWN ? `<p class="lead">Your own topics: logins, folders, notes. They stay only in this browser and never go to GitHub, so keep passwords out and use Export (in the Libraries menu, under Private) to keep a copy.</p>${
+        g === OWN ? `<p class="lead">Your own topics: logins, folders, notes. They stay only in this browser and never go to GitHub, so keep passwords out and use Export (under Private, at the top) to keep a copy.</p>${
           members.length ? "" : '<button type="button" class="btn" data-new>+ New topic</button>'}` : ""}</section>`;
     }).join("")}</div>` + problems(PROBLEMS);
     return;
@@ -245,19 +229,22 @@ function viewSearch(query) {
     ? `<div class="hits"><span>${res.length} ${res.length === 1 ? "card" : "cards"}</span>
 <button type="button" data-only="" aria-pressed="${!only}">All</button>${libs.map((id) =>
         `<button type="button" class="hue" style="${hue(byId[id])}" data-only="${id}" aria-pressed="${only === id}">${esc(byId[id].name)} ${res.filter((c) => c.lib === id).length}</button>`).join("")}</div>
-<div class="rows">${shown.map((id) => `<section class="hit hue" style="${hue(byId[id])}"><h2><a href="#/${id}">${esc(byId[id].name)}</a></h2>${
+<div class="cols">${shown.map((id) => `<section class="col hue" style="${hue(byId[id])}"><h2><a href="#/${id}">${esc(byId[id].name)}</a></h2>${
         res.filter((c) => c.lib === id).map((c) => card(c, true)).join("")}</section>`).join("")}</div>`
     : `<p class="empty">No cards for "${esc(query)}". Try one of the verbs above, or the name of a function.</p>`);
+  const current = main.querySelector('.verbs [aria-current="true"]');
+  if (current) current.scrollIntoView({ block: "nearest", inline: "center" });
 }
 
 function route() {
   let parts;
   try { parts = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent); }
   catch (e) { parts = [""]; }
-  if (parts[0] === "private") return viewPrivate(parts[1] || "", parts[2] || "");
   const lib = byId[parts[0]];
-  if (lib) viewLib(lib, parts[1] || "");
+  if (parts[0] === "private") viewPrivate(parts[1] || "", parts[2] || "");
+  else if (lib) viewLib(lib, parts[1] || "");
   else viewSearch(parts[0] === "search" ? parts.slice(1).join("/") : "");
+  pack();
 }
 
 /* ---------- actions ---------- */
@@ -290,10 +277,9 @@ function setTheme(theme) {
   $("#theme").textContent = theme === "dark" ? "Light theme" : "Dark theme";
 }
 
-window.addEventListener("hashchange", () => { closeForm(); menu(false); route(); });
+window.addEventListener("hashchange", () => { closeForm(); route(); });
 
 q.addEventListener("input", () => {
-  menu(false);
   const h = "#/search/" + encodeURIComponent(q.value);
   if (location.hash.startsWith("#/search")) { history.replaceState(null, "", h); route(); }
   else location.hash = h;
@@ -319,9 +305,6 @@ document.addEventListener("keydown", (e) => {
     q.select();
   } else if (e.key === "Escape" && document.activeElement.closest("form.edit")) {
     cancelForm();
-  } else if (e.key === "Escape" && !$("#libs").hidden) {
-    menu(false);
-    $("#pick").focus();
   } else if (e.key === "Escape" && (typing || location.hash.startsWith("#/search"))) {
     q.value = "";
     q.blur();
@@ -331,22 +314,23 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-$("#pick").addEventListener("click", () => {
-  const open = $("#libs").hidden;
-  menu(open);
-  if (open) ($("#libs [aria-current]") || $("#libs a")).focus(); // the keyboard goes on from the library on the page
-});
-
-$("#libs").addEventListener("click", (e) => {
-  if (e.target.closest("a")) return menu(false);
+$("#top").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
-  if (b.hasAttribute("data-new")) newTopic();
-  else if (b.dataset.act) act(b.dataset.act); // Export, Import, Cancel (private.js)
+  if (b.hasAttribute("data-new")) return newTopic();
+  if (b.dataset.act) return act(b.dataset.act); // Export, Import, Cancel (private.js)
+  const { group, sub } = b.dataset;
+  if (!group && !sub) return; // the theme, or Add in the name box: they have their own
+  addingTopic = false;
+  if (sub) nav(navGroup, navSub === sub ? "" : sub);
+  else {
+    // a group with a single library opens it
+    const members = LIBS.filter((l) => l.group === group);
+    if (members.length === 1) location.hash = "#/" + members[0].id;
+    nav(group);
+  }
+  $(`#top [data-${sub ? "sub" : "group"}="${CSS.escape(sub || group)}"]`).focus(); // the keyboard stays where it was
 });
-
-// a press anywhere else closes the menu
-document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#top")) menu(false); });
 
 $("#theme").addEventListener("click", () => {
   const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
@@ -358,7 +342,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
 });
 setTheme(document.documentElement.dataset.theme);
 
-// the top bar changes height when it wraps: the stages stay right below it
+// the top bar changes height when the libraries wrap: the rail stays right below it
 new ResizeObserver(() => document.documentElement.style.setProperty("--top", $("#top").offsetHeight + "px")).observe($("#top"));
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js");
